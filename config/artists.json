@@ -1,0 +1,699 @@
+{
+  "schema_version": "1.0",
+  "period": "1400-1600",
+  "total_entries": 69,
+  "named_artists": 65,
+  "anonymous_buckets": 4,
+  "artists": [
+    {
+      "slug": "fra_angelico",
+      "name_en": "Fra Angelico",
+      "name_ko": "프라 안젤리코",
+      "years": "c. 1395-1455",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Fra Angelico", "Guido di Pietro", "Beato Angelico"],
+      "bio_ko": "피렌체 초기 르네상스를 대표하는 수도사 화가로, 맑고 순수한 색채와 온화한 빛의 프레스코화로 유명하다. 국제 고딕 양식의 금빛 장식성에 원근법과 인문주의적 공간감을 조화시켜 종교화의 새 지평을 열었다."
+    },
+    {
+      "slug": "masaccio",
+      "name_en": "Masaccio",
+      "name_ko": "마사초",
+      "years": "1401-1428",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Masaccio", "Tommaso di Ser Giovanni di Simone", "Tommaso Cassai"],
+      "bio_ko": "선원근법과 단호한 명암 대비를 회화에 도입해 초기 르네상스 회화의 혁명을 이끈 거장이다. 브란카치 예배당 프레스코에서 조각처럼 육중한 인체와 극적인 감정 표현을 확립했다."
+    },
+    {
+      "slug": "paolo_uccello",
+      "name_en": "Paolo Uccello",
+      "name_ko": "파올로 우첼로",
+      "years": "1397-1475",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mixed",
+      "search_terms": ["Paolo Uccello", "Paolo di Dono", "Uccello, Paolo"],
+      "bio_ko": "기하학적 원근법 탐구에 몰두하여 전투와 사냥 장면을 정교한 수학적 공간으로 재구성한 피렌체 화가다. 어두운 배경 속 강렬한 단축법과 화려한 색채 대비로 초현실적인 르네상스 화면을 창조했다."
+    },
+    {
+      "slug": "pisanello",
+      "name_en": "Pisanello",
+      "name_ko": "피사넬로",
+      "years": "c. 1395-1455",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "bright",
+      "search_terms": ["Pisanello", "Antonio Pisano", "Antonio di Puccio Pisano"],
+      "bio_ko": "국제 고딕 양식에서 초기 르네상스로 넘어가는 가교 역할을 한 북이탈리아 궁정 화가이자 메달 제작자다. 특히 정밀한 은첨필과 펜 소묘로 동물과 인물의 생동감 있는 관찰 기록을 다수 남겼다."
+    },
+    {
+      "slug": "filippo_lippi",
+      "name_en": "Filippo Lippi",
+      "name_ko": "필리포 리피",
+      "years": "c. 1406-1469",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Filippo Lippi", "Fra Filippo Lippi", "Lippi, Filippo"],
+      "bio_ko": "부드러운 선율과 인간적인 온기가 감도는 성모자화로 메디치 가문의 총애를 받은 피렌체 화가다. 마사초의 양감 위에 섬세한 선과 우아한 의복 주름을 더해 스승 보티첼리 양식의 토대를 닦았다."
+    },
+    {
+      "slug": "piero_della_francesca",
+      "name_en": "Piero della Francesca",
+      "name_ko": "피에로 델라 프란체스카",
+      "years": "c. 1415-1492",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "bright",
+      "search_terms": ["Piero della Francesca", "Piero di Benedetto", "Francesca, Piero della"],
+      "bio_ko": "수학적 비례와 투명하고 균일한 대낮의 빛으로 정적이고 숭고한 화면을 구축한 초기 르네상스의 거장이다. 밝은 석회 프레스코와 정교한 기하학적 구도는 근대 회화에도 깊은 영향을 미쳤다."
+    },
+    {
+      "slug": "benozzo_gozzoli",
+      "name_en": "Benozzo Gozzoli",
+      "name_ko": "베노초 고촐리",
+      "years": "c. 1421-1497",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Benozzo Gozzoli", "Benozzo di Lese", "Gozzoli, Benozzo"],
+      "bio_ko": "프라 안젤리코의 제자로서 피렌체 메디치 리카르디 궁전 예배당의 화려한 행렬 프레스코를 그린 화가다. 풍성한 자연 묘사와 당대 인물들의 생생한 초상을 장식적인 서사 속에 담아냈다."
+    },
+    {
+      "slug": "antonello_da_messina",
+      "name_en": "Antonello da Messina",
+      "name_ko": "안토넬로 다 메시나",
+      "years": "c. 1430-1479",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "dark",
+      "search_terms": ["Antonello da Messina", "Antonello di Giovanni degli Antoni", "Messina, Antonello da"],
+      "bio_ko": "북유럽 플랑드르의 정밀한 유화 기법을 이탈리아에 본격 전파하여 초상화와 종교화의 사실성을 끌어올린 시칠리아 출신 화가다. 짙고 어두운 배경 앞으로 떠오르는 입체적 인물 표현으로 베네치아 화파에 결정적 영향을 주었다."
+    },
+    {
+      "slug": "andrea_mantegna",
+      "name_en": "Andrea Mantegna",
+      "name_ko": "안드레아 만테냐",
+      "years": "c. 1431-1506",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mixed",
+      "search_terms": ["Andrea Mantegna", "Mantegna, Andrea"],
+      "bio_ko": "만토바 궁정을 중심으로 고대 로마의 조각적 엄격함과 과감한 앙각(눈높이 아래 시점) 원근법을 구현한 화가다. 선명한 템페라·유화뿐 아니라 르네상스 초기 동판화의 발전에도 핵심적인 발자취를 남겼다."
+    },
+    {
+      "slug": "carlo_crivelli",
+      "name_en": "Carlo Crivelli",
+      "name_ko": "카를로 크리벨리",
+      "years": "c. 1435-1495",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Carlo Crivelli", "Crivelli, Carlo"],
+      "bio_ko": "베네치아 출신으로 마르케 지방에서 활동하며 금박과 부조 기법을 활용한 화려한 템페라 제단화를 제작했다. 과일과 꽃, 균열된 대리석 등 극도로 세밀한 상징물과 날카로운 윤곽선이 독보적이다."
+    },
+    {
+      "slug": "sandro_botticelli",
+      "name_en": "Sandro Botticelli",
+      "name_ko": "산드로 보티첼리",
+      "years": "c. 1445-1510",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Sandro Botticelli", "Alessandro di Mariano Filipepi", "Botticelli, Sandro"],
+      "bio_ko": "유려한 윤곽선과 시적인 신화 해석으로 피렌체 로렌초 데 메디치 시대의 황금기를 상징하는 화가다. 밝고 경쾌한 템페라 명작들과 더불어 단테 『신곡』의 섬세한 삽화 소묘를 다수 남겼다."
+    },
+    {
+      "slug": "domenico_ghirlandaio",
+      "name_en": "Domenico Ghirlandaio",
+      "name_ko": "도메니코 기를란다이오",
+      "years": "1449-1494",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Domenico Ghirlandaio", "Domenico di Tommaso Bigordi", "Ghirlandaio, Domenico"],
+      "bio_ko": "피렌체 공화국 시민 사회의 풍경과 동시대 인물 초상을 성서 장면 속에 정교하게 녹여낸 프레스코의 명수다. 탄탄한 소묘력과 명쾌한 공간 구성은 그의 공방에서 수련한 미켈란젤로에게도 이어졌다."
+    },
+    {
+      "slug": "pietro_perugino",
+      "name_en": "Pietro Perugino",
+      "name_ko": "피에트로 페루지노",
+      "years": "c. 1446-1523",
+      "region_group": "Early Italian Renaissance (1400–1490)",
+      "luma_bias": "mid",
+      "search_terms": ["Pietro Perugino", "Pietro Vannucci", "Perugino, Pietro"],
+      "bio_ko": "움브리아 화파를 대표하며 고요하고 대칭적인 구도와 광활한 원경 풍경으로 성기 르네상스의 이상미를 예비했다. 시스티나 예배당 프레스코를 총괄했고 제자 라파엘로에게 조화로운 비례 감각을 전수했다."
+    },
+    {
+      "slug": "luca_signorelli",
+      "name_en": "Luca Signorelli",
+      "name_ko": "루카 시뇨렐리",
+      "years": "c. 1450-1523",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mid",
+      "search_terms": ["Luca Signorelli", "Signorelli, Luca"],
+      "bio_ko": "역동적인 인체 해부학과 강렬한 근육 표현으로 오르비에토 대성당의 「최후의 심판」 연작을 완성한 화가다. 극적인 움직임과 누드 군상 구도는 성기 르네상스 미켈란젤로 회화의 직접적 선구자가 되었다."
+    },
+    {
+      "slug": "leonardo_da_vinci",
+      "name_en": "Leonardo da Vinci",
+      "name_ko": "레오나르도 다빈치",
+      "years": "1452-1519",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mixed",
+      "search_terms": ["Leonardo da Vinci", "da Vinci, Leonardo", "Leonardo"],
+      "bio_ko": "스푸마토 기법과 공기원근법을 완성해 깊은 어둠 속에서 인물의 내면이 은은히 드러나는 성기 르네상스의 정점을 열었다. 짙은 명암의 유화뿐만 아니라 수천 점의 정밀한 펜·초크 소묘는 미술과 과학의 결합을 보여준다."
+    },
+    {
+      "slug": "fra_bartolomeo",
+      "name_en": "Fra Bartolomeo",
+      "name_ko": "프라 바르톨로메오",
+      "years": "1472-1517",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mixed",
+      "search_terms": ["Fra Bartolomeo", "Baccio della Porta", "Bartolomeo, Fra"],
+      "bio_ko": "피렌체 성기 르네상스의 균형 잡힌 피라미드 구도와 장엄한 제단화 양식을 확립한 도미니크회 수도사 화가다. 깊은 명암의 유화 작품과 더불어 부드러운 흑·백 초크로 그린 다수의 습작 소묘가 높이 평가된다."
+    },
+    {
+      "slug": "michelangelo",
+      "name_en": "Michelangelo",
+      "name_ko": "미켈란젤로",
+      "years": "1475-1564",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mid",
+      "search_terms": ["Michelangelo", "Michelangelo Buonarroti", "Buonarroti, Michelangelo"],
+      "bio_ko": "조각가이자 화가로서 시스티나 예배당 천장화와 「최후의 심판」을 통해 르네상스 인체 표현의 극한을 성취했다. 장대한 프레스코 색채와 적색·흑색 초크 소묘의 힘찬 선은 이후 매너리즘과 바로크까지 지배했다."
+    },
+    {
+      "slug": "marcantonio_raimondi",
+      "name_en": "Marcantonio Raimondi",
+      "name_ko": "마르칸토니오 라이몬디",
+      "years": "c. 1480-1534",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "bright",
+      "search_terms": ["Marcantonio Raimondi", "Raimondi, Marcantonio", "Marcantonio"],
+      "bio_ko": "라파엘로와 협업하여 성기 르네상스 회화와 고전 구도를 동판화로 재현하고 유럽 전역에 전파한 판화 거장이다. 밝은 종이 위의 정교한 선조각과 명쾌한 흑백 대비는 16세기 복제 판화의 표준이 되었다."
+    },
+    {
+      "slug": "raphael",
+      "name_en": "Raphael",
+      "name_ko": "라파엘로",
+      "years": "1483-1520",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mid",
+      "search_terms": ["Raphael", "Raffaello Sanzio", "Raffaello Santi"],
+      "bio_ko": "조화로운 공간 질서와 우아한 인체 비례, 온화한 색채로 성기 르네상스 고전주의의 이상을 완성한 화가다. 바티칸 사도궁 프레스코와 성모자화, 그리고 수많은 습작 소묘는 수 세기 동안 유럽 아카데미의 규범이 되었다."
+    },
+    {
+      "slug": "sebastiano_del_piombo",
+      "name_en": "Sebastiano del Piombo",
+      "name_ko": "세바스티아노 델 피옴보",
+      "years": "c. 1485-1547",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "dark",
+      "search_terms": ["Sebastiano del Piombo", "Sebastiano Luciani", "Piombo, Sebastiano del"],
+      "bio_ko": "베네치아의 짙고 감각적인 색채 위에 로마의 기념비적인 소묘와 미켈란젤로의 조형미를 결합한 화가다. 석판이나 캔버스 위의 묵직하고 어두운 명암 대비는 후기 로마 르네상스 종교화의 깊이를 더했다."
+    },
+    {
+      "slug": "andrea_del_sarto",
+      "name_en": "Andrea del Sarto",
+      "name_ko": "안드레아 델 사르토",
+      "years": "1486-1530",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mixed",
+      "search_terms": ["Andrea del Sarto", "Andrea d'Agnolo", "Sarto, Andrea del"],
+      "bio_ko": "‘흠 없는 화가’로 불릴 만큼 완벽한 피렌체 소묘력과 레오나르도풍의 부드러운 색채 전환을 결합한 거장이다. 제단화와 프레스코뿐 아니라 생동감 넘치는 적색 초크 인물 소묘를 풍부하게 남겼다."
+    },
+    {
+      "slug": "correggio",
+      "name_en": "Correggio",
+      "name_ko": "코레조",
+      "years": "c. 1489-1534",
+      "region_group": "High Italian Renaissance (1490–1530)",
+      "luma_bias": "mixed",
+      "search_terms": ["Correggio", "Antonio Allegri", "Allegri, Antonio"],
+      "bio_ko": "파르마를 중심으로 환영적인 천장 프레스코와 감미로운 빛의 야경화를 그려 성기 르네상스에서 바로크로의 가교를 놓았다. 구름 속의 눈부신 광채와 어둠 속 성스러운 발광 효과가 극적인 대조를 이룬다."
+    },
+    {
+      "slug": "giovanni_bellini",
+      "name_en": "Giovanni Bellini",
+      "name_ko": "조반니 벨리니",
+      "years": "c. 1430-1516",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["Giovanni Bellini", "Bellini, Giovanni", "Giambellino"],
+      "bio_ko": "유화 기법을 본격 수용해 베네치아 화파 특유의 황금빛 대기감과 풍부한 색채주의를 정립한 거장이다. 조르조네와 티치아노를 길러내며 베네치아 르네상스가 16세기 유럽 회화의 중심으로 도약하게 했다."
+    },
+    {
+      "slug": "giorgione",
+      "name_en": "Giorgione",
+      "name_ko": "조르조네",
+      "years": "c. 1477-1510",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Giorgione", "Giorgio Barbarelli da Castelfranco", "Giorgio da Castelfranco"],
+      "bio_ko": "윤곽선 대신 색채와 그늘로 형태를 빚어내며 시적이고 수수께끼 같은 목가 풍경화를 개척한 베네치아 화가다. 짙은 녹음과 어두운 황혼의 분위기가 감도는 화면으로 근대적 이젤 회화의 시대를 열었다."
+    },
+    {
+      "slug": "lorenzo_lotto",
+      "name_en": "Lorenzo Lotto",
+      "name_ko": "로렌초 로토",
+      "years": "c. 1480-1556",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Lorenzo Lotto", "Lotto, Lorenzo"],
+      "bio_ko": "인물의 심리적 긴장과 내면의 불안을 예리하게 포착한 베네치아 출신의 독창적인 초상·종교화가다. 어두운 실내나 짙은 커튼을 배경으로 차가운 빛과 상징적 소품을 배치해 강렬한 명암 대비를 구사했다."
+    },
+    {
+      "slug": "titian",
+      "name_en": "Titian",
+      "name_ko": "티치아노",
+      "years": "c. 1488-1576",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Titian", "Tiziano Vecellio", "Vecellio, Tiziano"],
+      "bio_ko": "16세기 베네치아 화파의 절대적 거장으로, 겹겹의 유화 글레이징과 대담한 붓질로 색채 회화의 정점을 세웠다. 말년으로 갈수록 어둡고 불타오르는 듯한 깊은 명암의 비극적 표현주의를 보여주었다."
+    },
+    {
+      "slug": "jacopo_pontormo",
+      "name_en": "Jacopo Pontormo",
+      "name_ko": "야코포 폰토르모",
+      "years": "1494-1557",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mixed",
+      "search_terms": ["Jacopo Pontormo", "Pontormo", "Jacopo Carucci"],
+      "bio_ko": "성기 르네상스의 안정된 원근법을 해체하고 길게 늘어진 인체와 찬란하면서도 기묘한 색채로 초기 매너리즘을 열었다. 선명한 채색 회화 못지않게 역동적인 선의 적색·흑색 초크 소묘가 널리 소장되어 있다."
+    },
+    {
+      "slug": "rosso_fiorentino",
+      "name_en": "Rosso Fiorentino",
+      "name_ko": "로소 피오렌티노",
+      "years": "1494-1540",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mixed",
+      "search_terms": ["Rosso Fiorentino", "Giovanni Battista di Jacopo", "Il Rosso"],
+      "bio_ko": "날카롭게 각진 명암과 격정적인 인체 동작으로 피렌체 매너리즘을 주도하고 프랑스 퐁텐블로 화파 형성에 기여한 화가다. 강렬한 대비의 제단화뿐 아니라 16세기 판화가들에게 수많은 원화 도안을 제공했다."
+    },
+    {
+      "slug": "parmigianino",
+      "name_en": "Parmigianino",
+      "name_ko": "파르미자니노",
+      "years": "1503-1540",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mixed",
+      "search_terms": ["Parmigianino", "Francesco Mazzola", "Girolamo Francesco Maria Mazzola"],
+      "bio_ko": "우아하게 휘어지고 길쭉한 인체 비례로 세련된 이탈리아 매너리즘의 전형을 만든 파르마 출신 화가다. 또한 이탈리아 최초로 에칭(부식동판화) 기법을 본격 활용해 가볍고 유려한 소묘·판화 작품을 남겼다."
+    },
+    {
+      "slug": "agnolo_bronzino",
+      "name_en": "Agnolo Bronzino",
+      "name_ko": "아뇰로 브론치노",
+      "years": "1503-1572",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["Agnolo Bronzino", "Bronzino", "Agnolo di Cosimo"],
+      "bio_ko": "메디치 궁정의 수석 화가로서 도자기처럼 매끄러운 피부와 붓자국이 보이지 않는 정교한 궁정 초상화를 완성했다. 어두운 실내나 짙은 비단 의상과 창백하고 밝은 얼굴이 선명한 명도 대비를 이룬다."
+    },
+    {
+      "slug": "giorgio_vasari",
+      "name_en": "Giorgio Vasari",
+      "name_ko": "조르조 바사리",
+      "years": "1511-1574",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["Giorgio Vasari", "Vasari, Giorgio"],
+      "bio_ko": "『이탈리아 미술가 열전』의 저자이자 베키오 궁전 장식 등을 총괄한 후기 르네상스 매너리즘의 대표적 화가·건축가다. 유려한 소묘(디세뇨)를 중시한 그의 회화와 드로잉 컬렉션은 미술사의 기틀을 세웠다."
+    },
+    {
+      "slug": "tintoretto",
+      "name_en": "Tintoretto",
+      "name_ko": "틴토레토",
+      "years": "1518-1594",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Tintoretto", "Jacopo Robusti", "Jacopo Tintoretto"],
+      "bio_ko": "칠흑 같은 어둠을 가르는 초자연적 섬광과 대각선 구도로 극적인 베네치아 매너리즘을 펼친 거장이다. 빠른 붓놀림과 극단적인 키아로스쿠로가 만들어낸 깊은 어둠의 화면은 바로크 미술의 직접적 예고편이었다."
+    },
+    {
+      "slug": "giorgio_ghisi",
+      "name_en": "Giorgio Ghisi",
+      "name_ko": "조르조 기시",
+      "years": "1520-1582",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "bright",
+      "search_terms": ["Giorgio Ghisi", "Ghisi, Giorgio"],
+      "bio_ko": "만토바 출신으로 미켈란젤로, 라파엘로, 줄리오 로마노의 장대한 매너리즘 도상을 정교한 동판화로 옮긴 판화가다. 은빛 광택 같은 섬세한 크로스해칭과 높은 흑백 대비의 판화들이 다수 남아 있다."
+    },
+    {
+      "slug": "paolo_veronese",
+      "name_en": "Paolo Veronese",
+      "name_ko": "파올로 베로네세",
+      "years": "1528-1588",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "mixed",
+      "search_terms": ["Paolo Veronese", "Paolo Caliari", "Veronese, Paolo", "Veronese"],
+      "bio_ko": "웅장한 고전 건축 무대 위에 찬란한 은빛과 원색 의상의 군상을 배치한 베네치아 르네상스 연회화의 거장이다. 밝고 장엄한 대형 회화와 더불어 말년의 어두운 신화·종교화 및 키아로스쿠로 소묘까지 폭넓은 명도 스펙트럼을 지닌다."
+    },
+    {
+      "slug": "giuseppe_arcimboldo",
+      "name_en": "Giuseppe Arcimboldo",
+      "name_ko": "주세페 아르침볼도",
+      "years": "1526-1593",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Giuseppe Arcimboldo", "Arcimboldo, Giuseppe"],
+      "bio_ko": "합스부르크 궁정에서 활동하며 과일, 채소, 꽃, 책 등을 조합한 기발한 합성 초상화로 이름 높은 이탈리아 매너리즘 화가다. 대부분 짙은 흑갈색 배경 위에 밝고 세밀한 정물 요소들이 극적으로 부각되는 구도를 취한다."
+    },
+    {
+      "slug": "sofonisba_anguissola",
+      "name_en": "Sofonisba Anguissola",
+      "name_ko": "소포니스바 앙귀솔라",
+      "years": "c. 1532-1625",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Sofonisba Anguissola", "Anguissola, Sofonisba"],
+      "bio_ko": "크레모나 출신으로 스페인 펠리페 2세 궁정에서 활약하며 국제적 명성을 얻은 르네상스 최초의 대표적 여성 화가다. 주로 1550–1590년대에 짙은 암색 배경과 절제된 흑백 의상 속 인물의 표정을 섬세하게 포착했다."
+    },
+    {
+      "slug": "caravaggio",
+      "name_en": "Caravaggio",
+      "name_ko": "카라바조",
+      "years": "1571-1610",
+      "region_group": "Venetian & Late Italian Renaissance / Mannerism (1500–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Caravaggio", "Michelangelo Merisi da Caravaggio", "Merisi, Michelangelo"],
+      "bio_ko": "르네상스 말기인 1590년대 로마에서 출발해 강렬한 테네브리즘(암흑 명암법)과 가차 없는 사실주의로 회화의 패러다임을 바꾼 화가다. 본 데이터셋에서는 1600년 이전 초기작만 엄선하여 극단적인 흑백 명도 대비 자원으로 활용한다."
+    },
+    {
+      "slug": "robert_campin",
+      "name_en": "Robert Campin",
+      "name_ko": "로베르 캉팽",
+      "years": "c. 1375-1444",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "mid",
+      "search_terms": ["Robert Campin", "Master of Flémalle", "Master of Flemalle"],
+      "bio_ko": "‘플레말의 대가’로 불리며 초기 네덜란드 유화 기법과 일상적 실내 공간의 사실주의를 창시한 북유럽 르네상스의 선구자다. 중산층 가정의 세세한 사물에 깊은 종교적 상징을 담아 선명한 촉각적 묘사를 구현했다."
+    },
+    {
+      "slug": "jan_van_eyck",
+      "name_en": "Jan van Eyck",
+      "name_ko": "얀 반 에이크",
+      "years": "c. 1390-1441",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Jan van Eyck", "Eyck, Jan van"],
+      "bio_ko": "투명한 유화 글레이징 기법을 완성하여 보석처럼 깊은 암부와 경이로운 미세 묘사를 동시에 실현한 북유럽 르네상스의 거장이다. 짙은 실내 그림자와 정밀한 빛의 반사는 초상화와 제단화의 수준을 근본적으로 끌어올렸다."
+    },
+    {
+      "slug": "rogier_van_der_weyden",
+      "name_en": "Rogier van der Weyden",
+      "name_ko": "로히어르 반 데르 웨이던",
+      "years": "c. 1399-1464",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Rogier van der Weyden", "Weyden, Rogier van der", "Roger van der Weyden"],
+      "bio_ko": "브뤼셀을 중심으로 비통하고 숭고한 종교적 감정과 엄격하고 단정한 초상화를 그린 초기 네덜란드 거장이다. 짙고 깊은 배경 위에 또렷한 선과 조각적 양감으로 인물의 슬픔과 경건함을 극대화했다."
+    },
+    {
+      "slug": "dieric_bouts",
+      "name_en": "Dieric Bouts",
+      "name_ko": "디릭 보우츠",
+      "years": "c. 1415-1475",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Dieric Bouts", "Dirk Bouts", "Bouts, Dieric"],
+      "bio_ko": "네덜란드 최초로 단일 소실점 선원근법을 체계적으로 적용해 차분하고 엄숙한 종교 장면을 그린 화가다. 짙은 야경 색조와 고요히 정지된 듯한 인물 배치가 깊은 명상적 분위기를 자아낸다."
+    },
+    {
+      "slug": "hugo_van_der_goes",
+      "name_en": "Hugo van der Goes",
+      "name_ko": "휘호 판 데르 후스",
+      "years": "c. 1440-1482",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Hugo van der Goes", "Goes, Hugo van der"],
+      "bio_ko": "「포르티나리 제단화」를 통해 북유럽의 극적인 사실주의를 이탈리아 피렌체에까지 각인시킨 헨트 출신 거장이다. 어둡고 차가운 색조 속에서 긴장감 넘치는 손짓과 표정으로 내면적 격정을 표현했다."
+    },
+    {
+      "slug": "hans_memling",
+      "name_en": "Hans Memling",
+      "name_ko": "한스 멤링",
+      "years": "c. 1430-1494",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Hans Memling", "Memling, Hans"],
+      "bio_ko": "브뤼허에서 활약하며 반 데르 웨이던의 엄숙함에 온화한 서정성과 조화로운 색채를 더한 초기 네덜란드 화가다. 어두운 창틀이나 풍경을 배경으로 세련된 유럽 상인과 귀족의 초상화를 다수 남겼다."
+    },
+    {
+      "slug": "hieronymus_bosch",
+      "name_en": "Hieronymus Bosch",
+      "name_ko": "히에로니무스 보스",
+      "years": "c. 1450-1516",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Hieronymus Bosch", "Jheronimus Bosch", "Bosch, Hieronymus"],
+      "bio_ko": "인간의 죄악과 지옥의 환영을 기괴한 혼성 생물과 불타는 어둠의 풍경으로 펼쳐 보인 독보적인 환상 화가다. 불길하고 짙은 암부 속에 날카로운 하이라이트가 어우러져 강한 시각적 밀도를 형성한다."
+    },
+    {
+      "slug": "gerard_david",
+      "name_en": "Gerard David",
+      "name_ko": "헤라르트 다비트",
+      "years": "c. 1460-1523",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Gerard David", "David, Gerard"],
+      "bio_ko": "브뤼허 화파의 마지막 대가로서 고요하고 정제된 구도와 깊은 숲속 풍경 표현으로 이름 높다. 반 에이크와 멤링의 유산을 계승해 중후하고 어두운 톤의 종교화를 완성도 높게 그려냈다."
+    },
+    {
+      "slug": "quentin_matsys",
+      "name_en": "Quentin Matsys",
+      "name_ko": "퀜틴 마시스",
+      "years": "1466-1530",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "mid",
+      "search_terms": ["Quentin Matsys", "Quinten Massys", "Metsys, Quentin"],
+      "bio_ko": "안트베르펜 화파의 창시자로서 풍자적인 장르화와 인문주의 지식인 초상화, 이탈리아 스푸마토의 수용을 결합했다. 세속적 욕망과 도덕적 교훈을 담은 풍속 장면에서 생동감 있는 표정 묘사가 돋보인다."
+    },
+    {
+      "slug": "joachim_patinir",
+      "name_en": "Joachim Patinir",
+      "name_ko": "요아힘 파티니르",
+      "years": "c. 1480-1524",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "mid",
+      "search_terms": ["Joachim Patinir", "Patinir, Joachim", "Joachim Patenier"],
+      "bio_ko": "종교적 서사를 광활한 조감 시점의 자연 속 작은 에피소드로 축소하여 ‘세계 풍경화(Weltlandschaft)’ 장르를 창시했다. 전경의 짙은 갈색, 중경의 녹색, 원경의 푸른빛이 이루는 삼색 원근법이 특징이다."
+    },
+    {
+      "slug": "lucas_van_leyden",
+      "name_en": "Lucas van Leyden",
+      "name_ko": "루카스 판 레이던",
+      "years": "1494-1533",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "bright",
+      "search_terms": ["Lucas van Leyden", "Leyden, Lucas van", "Lucas Hugensz"],
+      "bio_ko": "뒤러와 어깨를 나란히 한 네덜란드 르네상스 최고의 동판화·목판화가이자 일상 풍속과 성서 주제를 즐겨 그린 화가다. 밝은 지면 위에 은은하고 공기감 있는 회색조 해칭을 구사한 판화 작품이 방대하다."
+    },
+    {
+      "slug": "pieter_bruegel_the_elder",
+      "name_en": "Pieter Bruegel the Elder",
+      "name_ko": "피터르 브뤼헐(대)",
+      "years": "c. 1525-1569",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "mid",
+      "search_terms": ["Pieter Bruegel the Elder", "Pieter Bruegel", "Bruegel, Pieter"],
+      "bio_ko": "플랑드르 농민의 일상과 사계절 풍경, 민속 속담을 장대한 파노라마 구도로 담아낸 북유럽 르네상스의 정점이다. 유화 걸작뿐만 아니라 히에로니무스 콕과 제작한 수많은 풍자·도덕 판화 도안이 전해진다."
+    },
+    {
+      "slug": "hendrik_goltzius",
+      "name_en": "Hendrik Goltzius",
+      "name_ko": "헨드리크 골치우스",
+      "years": "1558-1617",
+      "region_group": "Early Netherlandish & Northern Renaissance (1420–1570)",
+      "luma_bias": "bright",
+      "search_terms": ["Hendrik Goltzius", "Goltzius, Hendrik", "Hendrick Goltzius"],
+      "bio_ko": "16세기 후반 하를렘 매너리즘을 이끈 거장으로서 1580–1590년대에 동판 조각술의 극한을 보여준 판화가다. 강약이 넘실거리는 굵고 가는 선조각으로 눈부신 흑백 대비의 동판화와 키아로스쿠로 목판화를 남겼다."
+    },
+    {
+      "slug": "martin_schongauer",
+      "name_en": "Martin Schongauer",
+      "name_ko": "마르틴 숀가우어",
+      "years": "c. 1448-1491",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "bright",
+      "search_terms": ["Martin Schongauer", "Schongauer, Martin", "Schön, Martin"],
+      "bio_ko": "15세기 알프스 이북에서 동판화를 독립된 순수 예술의 경지로 끌어올린 독일 초기 르네상스의 선구자다. 맑은 여백과 정밀한 곡선 해칭이 어우러진 그의 동판화는 젊은 알브레히트 뒤러에게 결정적 영감을 주었다."
+    },
+    {
+      "slug": "albrecht_durer",
+      "name_en": "Albrecht Dürer",
+      "name_ko": "알브레히트 뒤러",
+      "years": "1471-1528",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "bright",
+      "search_terms": ["Albrecht Dürer", "Albrecht Durer", "Dürer, Albrecht"],
+      "bio_ko": "이탈리아 르네상스의 비례 이론과 북유럽의 정밀한 자연 관찰을 통합해 독일 르네상스를 완성한 거장이다. 특히 「멜랑콜리아 I」과 「요한계시록」 연작 등 방대한 목판화·동판화·소묘는 명쾌한 흑백 대비의 보고다."
+    },
+    {
+      "slug": "lucas_cranach_the_elder",
+      "name_en": "Lucas Cranach the Elder",
+      "name_ko": "루카스 크라나흐(대)",
+      "years": "1472-1553",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "mixed",
+      "search_terms": ["Lucas Cranach the Elder", "Lucas Cranach", "Cranach, Lucas"],
+      "bio_ko": "비텐베르크 궁정 화가이자 종교개혁의 시각화 주역으로, 마르틴 루터의 초상과 우아한 신화 누드화를 다수 제작했다. 짙은 흑색 배경 위 창백한 나체 유화부터 종교개혁 선전용 목판화까지 폭넓은 작품을 남겼다."
+    },
+    {
+      "slug": "matthias_grunewald",
+      "name_en": "Matthias Grünewald",
+      "name_ko": "마티아스 그뤼네발트",
+      "years": "c. 1470-1528",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Matthias Grünewald", "Matthias Grunewald", "Mathis Gothart Nithart"],
+      "bio_ko": "「이젠하임 제단화」로 대표되는 격정적 표현주의와 초자연적 광채를 구사한 독일 르네상스의 거장이다. 짙은 밤의 어둠과 뒤틀린 고통, 폭발하는 빛의 대비는 당대 고전주의와는 전혀 다른 깊은 영적 울림을 준다."
+    },
+    {
+      "slug": "hans_burgkmair",
+      "name_en": "Hans Burgkmair",
+      "name_ko": "한스 부르크마이어",
+      "years": "1473-1531",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "bright",
+      "search_terms": ["Hans Burgkmair", "Hans Burgkmair the Elder", "Burgkmair, Hans"],
+      "bio_ko": "아우크스부르크를 중심으로 막시밀리안 1세의 대규모 목판화 프로젝트를 이끌고 베네치아 색채를 수용한 화가다. 여러 목판을 겹쳐 인쇄하는 키아로스쿠로 목판화의 초기 개척자로서 다수의 판화를 남겼다."
+    },
+    {
+      "slug": "albrecht_altdorfer",
+      "name_en": "Albrecht Altdorfer",
+      "name_ko": "알브레히트 알트도르퍼",
+      "years": "c. 1480-1538",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "mixed",
+      "search_terms": ["Albrecht Altdorfer", "Altdorfer, Albrecht"],
+      "bio_ko": "다뉴브 화파를 대표하며 서양 미술사 최초로 인물 없는 순수 풍경 유화와 동판 에칭 풍경화를 제작했다. 불타는 노을과 어두운 산림의 회화부터 작고 정밀한 목판화·에칭까지 폭넓은 명도 스펙트럼을 보인다."
+    },
+    {
+      "slug": "hans_baldung_grien",
+      "name_en": "Hans Baldung Grien",
+      "name_ko": "한스 발둥 그린",
+      "years": "c. 1484-1545",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "dark",
+      "search_terms": ["Hans Baldung Grien", "Hans Baldung", "Baldung, Hans"],
+      "bio_ko": "뒤러의 제자이면서도 죽음, 마녀, 에로티시즘 같은 어둡고 강렬한 주제를 기괴한 야경 조명 아래 그려낸 독창적 예술가다. 짙은 어둠 속 창백한 육체의 회화와 극적인 키아로스쿠로 목판화가 모두 강렬한 인상을 남긴다."
+    },
+    {
+      "slug": "hans_holbein_the_younger",
+      "name_en": "Hans Holbein the Younger",
+      "name_ko": "한스 홀바인(소)",
+      "years": "c. 1497-1543",
+      "region_group": "German Renaissance & Alpine School (1450–1570)",
+      "luma_bias": "mixed",
+      "search_terms": ["Hans Holbein the Younger", "Hans Holbein", "Holbein, Hans"],
+      "bio_ko": "잉글랜드 헨리 8세 궁정 화가로 활약하며 냉철하고 정밀한 초상 회화의 정수를 보여준 독일 거장이다. 묵직한 암녹·흑색 배경의 초상화뿐 아니라 『죽음의 무도』 목판화 연작과 생생한 초크 소묘가 매우 풍부하다."
+    },
+    {
+      "slug": "jean_fouquet",
+      "name_en": "Jean Fouquet",
+      "name_ko": "장 푸케",
+      "years": "c. 1420-1481",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["Jean Fouquet", "Fouquet, Jean"],
+      "bio_ko": "프랑스 15세기 최고의 궁정 화가이자 세밀화가로, 플랑드르의 사실주의와 이탈리아의 원근법을 독자적으로 융합했다. 명쾌한 기하학적 구도와 선명한 원색 대비가 특징인 『에티엔 슈발리에의 기도서』 등으로 유명하다."
+    },
+    {
+      "slug": "jean_clouet",
+      "name_en": "Jean Clouet",
+      "name_ko": "장 클루에",
+      "years": "c. 1480-1541",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "bright",
+      "search_terms": ["Jean Clouet", "Clouet, Jean", "Janet"],
+      "bio_ko": "프랑수아 1세 궁정의 수석 초상화가로서 프랑스 르네상스 초상 미술의 기틀을 세웠다. 밝은 종이 위에 적·흑색 초크만으로 인물의 개성과 품위를 포착한 수백 점의 샹티이 소묘 초상화가 특히 유명하다."
+    },
+    {
+      "slug": "francois_clouet",
+      "name_en": "François Clouet",
+      "name_ko": "프랑수아 클루에",
+      "years": "c. 1510-1572",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["François Clouet", "Francois Clouet", "Clouet, François"],
+      "bio_ko": "아버지 장 클루에의 뒤를 이어 발루아 왕조 궁정 초상화의 세련된 매너리즘 양식을 완성한 화가다. 정교한 의복 묘사와 차분한 심리 표현이 돋보이는 유화 초상화와 초크 데생을 다수 남겼다."
+    },
+    {
+      "slug": "antoine_caron",
+      "name_en": "Antoine Caron",
+      "name_ko": "앙투안 카롱",
+      "years": "c. 1521-1599",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["Antoine Caron", "Caron, Antoine"],
+      "bio_ko": "종교전쟁기 프랑스 궁정에서 활동하며 화려한 고전 건축 무대와 기묘하게 길쭉한 군상으로 퐁텐블로 후기 매너리즘을 대표했다. 점성술과 축제를 다룬 극적인 장면의 회화와 판화 밑그림 소묘가 인상적이다."
+    },
+    {
+      "slug": "luis_de_morales",
+      "name_en": "Luis de Morales",
+      "name_ko": "루이스 데 모랄레스",
+      "years": "c. 1509-1586",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["Luis de Morales", "Morales, Luis de", "El Divino Morales"],
+      "bio_ko": "‘신성한 모랄레스’로 불리며 16세기 스페인 반종교개혁기의 깊은 신앙심을 강렬한 명암 대비로 그려낸 화가다. 칠흑처럼 어두운 배경 속에서 창백하게 빛나는 예수와 성모의 도상이 스페인 르네상스의 비장미를 전한다."
+    },
+    {
+      "slug": "el_greco",
+      "name_en": "El Greco",
+      "name_ko": "엘 그레코",
+      "years": "1541-1614",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "dark",
+      "search_terms": ["El Greco", "Doménikos Theotokópoulos", "Greco, El"],
+      "bio_ko": "크레타와 베네치아를 거쳐 스페인 톨레도에 정착해 타오르는 불꽃처럼 길쭉한 인체와 영적인 색채를 창조한 후기 르네상스 매너리즘의 거장이다. 1600년 이전 톨레도 시기 명작들의 극적인 암부 명암과 차가운 섬광이 두드러진다."
+    },
+    {
+      "slug": "nicholas_hilliard",
+      "name_en": "Nicholas Hilliard",
+      "name_ko": "니콜라스 힐리어드",
+      "years": "c. 1547-1619",
+      "region_group": "French, Spanish & English Renaissance (1450–1600)",
+      "luma_bias": "mid",
+      "search_terms": ["Nicholas Hilliard", "Hilliard, Nicholas"],
+      "bio_ko": "엘리자베스 1세 궁정의 수석 세밀화가로서 그림자를 배제한 밝고 평면적인 선형 양식으로 영국 르네상스 미니어처 초상화를 꽃피웠다. 1570–1590년대 보석 같은 타원형 초상 세밀화는 튜더 왕조 시각 문화의 정수다."
+    },
+    {
+      "slug": "anonymous_italian_renaissance",
+      "name_en": "Anonymous Italian Renaissance",
+      "name_ko": "작자 미상 (이탈리아 르네상스)",
+      "years": "1400-1600",
+      "region_group": "Anonymous Buckets",
+      "luma_bias": "mid",
+      "search_terms": ["Italian School", "Unidentified Italian", "Anonymous Italian"],
+      "bio_ko": "1400–1600년 이탈리아 각 지역 공방에서 제작된 작자 미상의 르네상스 회화와 카소네 장식판, 초상·종교화 컬렉션이다. 거장들의 주변 공방과 지역 양식의 스펙트럼을 보완해 중간·혼합 명도 타일의 다양성을 높인다."
+    },
+    {
+      "slug": "anonymous_northern_renaissance",
+      "name_en": "Anonymous Northern Renaissance",
+      "name_ko": "작자 미상 (북유럽 르네상스)",
+      "years": "1400-1600",
+      "region_group": "Anonymous Buckets",
+      "luma_bias": "mid",
+      "search_terms": ["Netherlandish School", "Flemish School", "German School"],
+      "bio_ko": "15–16세기 플랑드르·네덜란드·독일·프랑스 등 알프스 이북에서 제작된 작자 미상 르네상스 회화와 제단화 모음이다. 정교한 유화 질감과 어두운 배경의 초상 및 세속 장르 장면이 풍부하게 포함된다."
+    },
+    {
+      "slug": "anonymous_renaissance_prints",
+      "name_en": "Anonymous Renaissance Prints",
+      "name_ko": "작자 미상 (르네상스 판화)",
+      "years": "1400-1600",
+      "region_group": "Anonymous Buckets",
+      "luma_bias": "bright",
+      "search_terms": ["Renaissance woodcut", "Renaissance engraving", "16th century print"],
+      "bio_ko": "1400–1600년 유럽 전역에서 간행된 작자 미상 또는 모노그래미스트의 목판화, 동판화, 에칭, 서적 삽화 아카이브다. 밝은 종이 여백과 예리한 흑백 선묘 덕분에 Bad Apple!!의 밝은 면과 1×1 실루엣 경계 타일에 최적화되어 있다."
+    },
+    {
+      "slug": "anonymous_renaissance_drawings",
+      "name_en": "Anonymous Renaissance Drawings",
+      "name_ko": "작자 미상 (르네상스 소묘)",
+      "years": "1400-1600",
+      "region_group": "Anonymous Buckets",
+      "luma_bias": "bright",
+      "search_terms": ["Italian drawing 16th century", "Northern Renaissance drawing", "15th century drawing"],
+      "bio_ko": "15–16세기 르네상스 공방에서 제작된 작자 미상의 펜·잉크, 은첨필, 적색·흑색 초크, 워시 소묘를 모은 아카이브다. 높은 지면 명도와 부드러운 선조의 질감으로 영상의 백색 영역과 미묘한 중간 경계 표현을 보강한다."
+    }
+  ]
+}
