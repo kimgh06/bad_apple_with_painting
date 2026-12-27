@@ -30,7 +30,7 @@ help: ## 사용 가능한 명령어 보기
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 collect: ## 르네상스(1400-1600) 이미지 병렬 수집 / 이어받기 (기본 20,000장)
-	$(UV) scripts/fetch_paintings.py --target $(TARGET) --sources nga,cma,aic,met --max-edge 1200 --concurrency 8 --nga-limit 7000 --cma-limit 4000 --aic-limit 5000 --met-limit 10500
+	$(UV) scripts/fetch_paintings.py --target $(TARGET) --sources nga,cma,rijks,aic,met --max-edge 1200 --concurrency 8 --nga-limit 7000 --cma-limit 4000 --aic-limit 5000 --met-limit 10500
 
 explain: ## 모든 작가 폴더의 explain.md 재생성
 	$(UV) scripts/fetch_paintings.py --rebuild-explain
