@@ -2,6 +2,8 @@
 
 Downloads CC0/PD paintings, drawings, and prints from:
   - nga: National Gallery of Art (US) Open Data CSVs + IIIF
+  - cma: The Cleveland Museum of Art Open Access API (CC0)
+  - rijks: Rijksmuseum Linked Art API + Micrio IIIF (CC0/PD)
   - met: The Metropolitan Museum of Art Open Access API (v1.1 search)
   - aic: Art Institute of Chicago API (Elasticsearch search + IIIF)
 
@@ -18,6 +20,7 @@ import csv
 import html
 import io
 import json
+import random
 import re
 import sys
 import unicodedata
@@ -226,11 +229,11 @@ def luma_bucket(mean_luma: float) -> str:
     return "mid"
 
 
-def load_manifest() -> dict[str, ManifestEntry]:
+def load_manifest(manifest_path: Path = MANIFEST_PATH) -> dict[str, ManifestEntry]:
     existing: dict[str, ManifestEntry] = {}
-    if not MANIFEST_PATH.exists():
+    if not manifest_path.exists():
         return existing
-    with MANIFEST_PATH.open("r", encoding="utf-8") as f:
+    with manifest_path.open("r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line:
@@ -244,9 +247,9 @@ def load_manifest() -> dict[str, ManifestEntry]:
     return existing
 
 
-def append_manifest(entry: ManifestEntry) -> None:
-    META_DIR.mkdir(parents=True, exist_ok=True)
-    with MANIFEST_PATH.open("a", encoding="utf-8") as f:
+def append_manifest(entry: ManifestEntry, manifest_path: Path = MANIFEST_PATH) -> None:
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    with manifest_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(asdict(entry), ensure_ascii=False) + "\n")
 
 
@@ -287,8 +290,12 @@ async def fetch_with_retry(
     headers: dict[str, str] | None = None,
     params: dict[str, Any] | None = None,
     json_body: dict[str, Any] | None = None,
+    retry_on_403: bool = False,
 ) -> httpx.Response:
     last_exc: Exception | None = None
+    retry_statuses = {429, 500, 502, 503, 504}
+    if retry_on_403:
+        retry_statuses.add(403)
     for attempt in range(retries):
         try:
             resp = await client.request(
@@ -299,9 +306,9 @@ async def fetch_with_retry(
                 json=json_body,
                 timeout=timeout,
             )
-            if resp.status_code in (429, 500, 502, 503, 504):
+            if resp.status_code in retry_statuses:
                 retry_after = resp.headers.get("Retry-After")
-                wait_s = 1.5 * (2 ** attempt)
+                wait_s = 1.5 * (2 ** attempt) + random.uniform(0.1, 0.5)
                 if retry_after and retry_after.isdigit():
                     wait_s = max(wait_s, min(30.0, float(retry_after)))
                 await asyncio.sleep(wait_s)
@@ -311,7 +318,7 @@ async def fetch_with_retry(
         except Exception as exc:
             last_exc = exc
             if attempt + 1 < retries:
-                await asyncio.sleep(1.0 * (2 ** attempt))
+                await asyncio.sleep(1.0 * (2 ** attempt) + random.uniform(0.1, 0.4))
     if last_exc is not None:
         raise last_exc
     raise RuntimeError(f"failed to fetch {url}")
@@ -532,7 +539,14 @@ async def fetch_met_candidate(
     match_pairs: list[tuple[str, str]],
 ) -> Candidate | None:
     url = f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{oid}"
-    resp = await fetch_with_retry(client, "GET", url, timeout=25.0, retries=2)
+    resp = await fetch_with_retry(
+        client,
+        "GET",
+        url,
+        timeout=25.0,
+        retries=4,
+        retry_on_403=True,
+    )
     obj = resp.json()
     if not obj.get("isPublicDomain"):
         return None
@@ -576,6 +590,369 @@ async def fetch_met_candidate(
     )
 
 
+def _as_list(val: Any) -> list[Any]:
+    if val is None:
+        return []
+    if isinstance(val, list):
+        return val
+    return [val]
+
+
+def _extract_rijks_artist(produced_by: Any) -> str:
+    if not isinstance(produced_by, dict):
+        return ""
+    person_nodes: list[dict[str, Any]] = []
+    for p in _as_list(produced_by.get("carried_out_by")):
+        if isinstance(p, dict):
+            person_nodes.append(p)
+    for part in _as_list(produced_by.get("part")):
+        if isinstance(part, dict):
+            for p in _as_list(part.get("carried_out_by")):
+                if isinstance(p, dict):
+                    person_nodes.append(p)
+    for assign in _as_list(produced_by.get("assigned_by")):
+        if isinstance(assign, dict):
+            for assigned in _as_list(assign.get("assigned")):
+                if isinstance(assigned, dict):
+                    for p in _as_list(assigned.get("carried_out_by")):
+                        if isinstance(p, dict):
+                            person_nodes.append(p)
+    for person in person_nodes:
+        notations = _as_list(person.get("notation"))
+        for n in notations:
+            if isinstance(n, dict) and n.get("@language") == "en" and n.get("@value"):
+                return str(n["@value"]).strip()
+        for n in notations:
+            if isinstance(n, dict) and n.get("@value"):
+                return str(n["@value"]).strip()
+        if person.get("_label"):
+            return str(person["_label"]).strip()
+    return ""
+
+
+async def discover_rijks_urls(
+    client: httpx.AsyncClient,
+    max_items: int,
+) -> list[tuple[str, str]]:
+    """Return list of (object_uri, art_type) prioritizing paintings & drawings first."""
+    queries = [
+        ("15??", "painting", 200),
+        ("1600", "painting", 200),
+        ("14??", "drawing", 50),
+        ("15??", "drawing", 300),
+        ("1600", "drawing", 900),
+        ("14??", "print", 1100),
+        ("15??", "print", 3000),
+        ("1600", "print", 1500),
+    ]
+    results: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for cd, art_type, cap in queries:
+        if len(results) >= max_items:
+            break
+        url: str | None = "https://data.rijksmuseum.nl/search/collection"
+        params: dict[str, str] | None = {
+            "creationDate": cd,
+            "imageAvailable": "true",
+            "type": art_type,
+        }
+        got_for_q = 0
+        while url and got_for_q < cap and len(results) < max_items:
+            try:
+                resp = await fetch_with_retry(
+                    client,
+                    "GET",
+                    url,
+                    params=params,
+                    headers={"Accept": "application/ld+json"},
+                    timeout=30.0,
+                    retries=3,
+                )
+                payload = resp.json()
+            except Exception as exc:
+                print(f"[rijks] search error {cd} {art_type}: {exc}", flush=True)
+                break
+            params = None
+            items = payload.get("orderedItems") or []
+            if not items:
+                break
+            for it in items:
+                uri = ""
+                if isinstance(it, dict):
+                    uri = it.get("id") or ""
+                if uri and uri not in seen:
+                    seen.add(uri)
+                    results.append((uri, art_type))
+                    got_for_q += 1
+                    if got_for_q >= cap or len(results) >= max_items:
+                        break
+            nxt = payload.get("next")
+            if isinstance(nxt, dict) and nxt.get("id"):
+                url = str(nxt["id"])
+            else:
+                url = None
+            await asyncio.sleep(0.1)
+        print(f"[rijks] discovered {cd} {art_type}: +{got_for_q} (total={len(results)})", flush=True)
+    return results[:max_items]
+
+
+async def fetch_rijks_candidate(
+    client: httpx.AsyncClient,
+    obj_uri: str,
+    art_type: str,
+    match_pairs: list[tuple[str, str]],
+    max_edge: int,
+) -> Candidate | None:
+    oid = obj_uri.rstrip("/").split("/")[-1]
+    hdrs = {"Accept": "application/ld+json"}
+    resp = await fetch_with_retry(client, "GET", obj_uri, headers=hdrs, timeout=25.0, retries=3)
+    obj = resp.json()
+
+    shows = _as_list(obj.get("shows"))
+    if not shows or not isinstance(shows[0], dict) or not shows[0].get("id"):
+        return None
+    vis_resp = await fetch_with_retry(client, "GET", str(shows[0]["id"]), headers=hdrs, timeout=25.0, retries=3)
+    vis = vis_resp.json()
+
+    # Check CC0 / public domain rights if present
+    is_open = False
+    for subj in _as_list(vis.get("subject_of")):
+        if not isinstance(subj, dict):
+            continue
+        for right in _as_list(subj.get("subject_to")):
+            if not isinstance(right, dict):
+                continue
+            for cl in _as_list(right.get("classified_as")):
+                if isinstance(cl, dict):
+                    rid = str(cl.get("id") or "").lower()
+                    if "publicdomain" in rid or "creativecommons.org/publicdomain/zero" in rid:
+                        is_open = True
+    # 1400-1600 Rijksmuseum works with downloadable image are CC0/PD; require open or downloadable
+    dig_list = _as_list(vis.get("digitally_shown_by"))
+    if not dig_list or not isinstance(dig_list[0], dict) or not dig_list[0].get("id"):
+        return None
+    dig_resp = await fetch_with_retry(client, "GET", str(dig_list[0]["id"]), headers=hdrs, timeout=25.0, retries=3)
+    dig = dig_resp.json()
+
+    access_pts = _as_list(dig.get("access_point"))
+    raw_img_url = ""
+    for ap in access_pts:
+        if isinstance(ap, dict) and ap.get("id"):
+            raw_img_url = str(ap["id"])
+            break
+    if not raw_img_url:
+        return None
+    if not is_open:
+        # Check if marked downloadable
+        downloadable = False
+        for ref in _as_list(dig.get("referred_to_by")):
+            if isinstance(ref, dict) and str(ref.get("content") or "").lower() == "downloadbaar":
+                downloadable = True
+        if not downloadable:
+            return None
+
+    image_url = raw_img_url.replace("/full/max/", f"/full/!{max_edge},{max_edge}/")
+    fallback_url = raw_img_url.replace("/full/max/", "/full/1000,/")
+
+    # Title & object number
+    title_en = ""
+    title_any = ""
+    obj_num = ""
+    for ident in _as_list(obj.get("identified_by")):
+        if not isinstance(ident, dict):
+            continue
+        itype = ident.get("type")
+        content = str(ident.get("content") or "").strip()
+        if not content:
+            continue
+        if itype == "Identifier" and not obj_num:
+            obj_num = content
+        elif itype == "Name":
+            if not title_any:
+                title_any = content
+            langs = _as_list(ident.get("language"))
+            for lg in langs:
+                if isinstance(lg, dict) and str(lg.get("id") or "").endswith("300388277"):
+                    if not title_en:
+                        title_en = content
+    title = title_en or title_any or f"Untitled ({oid})"
+
+    # Dates
+    produced_by = obj.get("produced_by")
+    begin_y: int | None = None
+    end_y: int | None = None
+    date_display = ""
+    if isinstance(produced_by, dict):
+        ts = produced_by.get("timespan")
+        if isinstance(ts, dict):
+            begin_y = parse_year(ts.get("begin_of_the_begin"))
+            end_y = parse_year(ts.get("end_of_the_end"))
+            for ti in _as_list(ts.get("identified_by")):
+                if isinstance(ti, dict) and ti.get("content"):
+                    date_display = str(ti["content"]).strip()
+                    break
+    if begin_y is not None and (begin_y < YEAR_START or begin_y > YEAR_END):
+        return None
+    if end_y is not None and end_y > 1615:
+        return None
+    if not date_display and begin_y is not None:
+        date_display = str(begin_y)
+
+    artist_raw = _extract_rijks_artist(produced_by) or "Unknown"
+    classification = art_type.capitalize()
+    slug = resolve_artist_slug(artist_raw, art_type, classification, match_pairs)
+    source_url = obj_uri
+    if obj_num:
+        source_url = f"https://www.rijksmuseum.nl/en/collection/{obj_num}"
+
+    return Candidate(
+        key=f"rijks:{oid}",
+        source="rijks",
+        source_id=oid,
+        title=title,
+        artist_raw=artist_raw,
+        artist_slug=slug,
+        date_display=date_display or "1400-1600",
+        begin_year=begin_y,
+        end_year=end_y,
+        medium=classification,
+        classification=classification,
+        repository="Rijksmuseum, Amsterdam",
+        credit_line="",
+        description="",
+        license_name="CC0 1.0 (Public Domain)",
+        source_url=source_url,
+        image_url=image_url,
+        fallback_image_url=fallback_url,
+    )
+
+
+async def fetch_cma_candidates(
+    client: httpx.AsyncClient,
+    match_pairs: list[tuple[str, str]],
+    existing_keys: set[str],
+    limit: int,
+) -> list[Candidate]:
+    candidates: list[Candidate] = []
+    art_types = ("Painting", "Drawing", "Manuscript", "Print")
+    page_size = 100
+
+    for art_type in art_types:
+        if len(candidates) >= limit:
+            break
+        skip = 0
+        while len(candidates) < limit:
+            params = {
+                "cc0": "",
+                "created_after": str(YEAR_START),
+                "created_before": str(YEAR_END),
+                "has_image": "1",
+                "type": art_type,
+                "limit": str(page_size),
+                "skip": str(skip),
+            }
+            try:
+                resp = await fetch_with_retry(
+                    client,
+                    "GET",
+                    "https://openaccess-api.clevelandart.org/api/artworks/",
+                    params=params,
+                    timeout=30.0,
+                    retries=3,
+                )
+                payload = resp.json()
+            except Exception as exc:
+                print(f"[cma] search error type={art_type} skip={skip}: {exc}", flush=True)
+                break
+
+            rows = payload.get("data") or []
+            if not rows:
+                break
+
+            for row in rows:
+                if row.get("share_license_status") != "CC0":
+                    continue
+                oid = row.get("id")
+                if not oid:
+                    continue
+                key = f"cma:{oid}"
+                if key in existing_keys:
+                    continue
+
+                begin_y = parse_year(row.get("creation_date_earliest"))
+                end_y = parse_year(row.get("creation_date_latest"))
+                if begin_y is None or begin_y < YEAR_START or begin_y > YEAR_END:
+                    continue
+                if end_y is not None and end_y > 1615:
+                    continue
+
+                images = row.get("images") or {}
+                web_info = images.get("web") or {}
+                print_info = images.get("print") or {}
+                img_url = web_info.get("url") or print_info.get("url") or ""
+                if not img_url:
+                    continue
+                fallback_url = print_info.get("url") or ""
+
+                creators = row.get("creators") or []
+                artist_raw = ""
+                if creators and isinstance(creators, list):
+                    first_creator = creators[0]
+                    if isinstance(first_creator, dict):
+                        artist_raw = first_creator.get("description") or ""
+                if not artist_raw:
+                    culture = row.get("culture") or []
+                    if isinstance(culture, list) and culture:
+                        artist_raw = str(culture[0])
+                    elif isinstance(culture, str):
+                        artist_raw = culture
+                if not artist_raw:
+                    artist_raw = "Unknown"
+
+                medium = row.get("technique") or ""
+                classification = row.get("type") or art_type
+                slug = resolve_artist_slug(artist_raw, medium, classification, match_pairs)
+                desc = strip_html(row.get("description") or "")
+                acc = row.get("accession_number") or str(oid)
+                source_url = row.get("url") or f"https://www.clevelandart.org/art/{acc}"
+
+                candidates.append(
+                    Candidate(
+                        key=key,
+                        source="cma",
+                        source_id=str(oid),
+                        title=row.get("title") or f"Untitled ({oid})",
+                        artist_raw=artist_raw,
+                        artist_slug=slug,
+                        date_display=row.get("creation_date") or str(begin_y),
+                        begin_year=begin_y,
+                        end_year=end_y,
+                        medium=medium,
+                        classification=classification,
+                        repository="The Cleveland Museum of Art",
+                        credit_line=row.get("creditline") or "",
+                        description=desc,
+                        license_name="CC0 1.0 (Public Domain)",
+                        source_url=source_url,
+                        image_url=img_url,
+                        fallback_image_url=fallback_url,
+                    )
+                )
+                if len(candidates) >= limit:
+                    break
+
+            print(
+                f"[cma] type={art_type} skip={skip} rows={len(rows)} candidates={len(candidates)}",
+                flush=True,
+            )
+            if len(rows) < page_size:
+                break
+            skip += page_size
+            await asyncio.sleep(0.25)
+
+    return candidates
+
+
 async def fetch_aic_candidates(
     client: httpx.AsyncClient,
     match_pairs: list[tuple[str, str]],
@@ -584,12 +961,18 @@ async def fetch_aic_candidates(
 ) -> list[Candidate]:
     headers = {"AIC-User-Agent": USER_AGENT}
     candidates: list[Candidate] = []
+    seen_keys: set[str] = set()
     windows = [
-        (1400, 1480),
-        (1481, 1510),
-        (1511, 1540),
-        (1541, 1570),
-        (1571, 1600),
+        (1400, 1460),
+        (1461, 1485),
+        (1486, 1500),
+        (1501, 1515),
+        (1516, 1530),
+        (1531, 1545),
+        (1546, 1560),
+        (1561, 1575),
+        (1576, 1590),
+        (1591, 1600),
     ]
     fields = [
         "id",
@@ -621,6 +1004,15 @@ async def fetch_aic_candidates(
                             {"term": {"is_public_domain": True}},
                             {"exists": {"field": "image_id"}},
                             {"range": {"date_start": {"gte": y0, "lte": y1}}},
+                            {
+                                "terms": {
+                                    "artwork_type_title.keyword": [
+                                        "Painting",
+                                        "Drawing and Watercolor",
+                                        "Print",
+                                    ]
+                                }
+                            },
                         ]
                     }
                 },
@@ -652,8 +1044,9 @@ async def fetch_aic_candidates(
                 if not oid or not image_id:
                     continue
                 key = f"aic:{oid}"
-                if key in existing_keys:
+                if key in existing_keys or key in seen_keys:
                     continue
+                seen_keys.add(key)
                 artwork_type = (row.get("artwork_type_title") or "").lower()
                 cls_title = (row.get("classification_title") or "").lower()
                 combo = f"{artwork_type} {cls_title}"
@@ -691,7 +1084,9 @@ async def fetch_aic_candidates(
                 if len(candidates) >= limit:
                     break
             print(f"[aic] {y0}-{y1} page={page} rows={len(rows)} candidates={len(candidates)}", flush=True)
-            await asyncio.sleep(1.1)
+            if len(rows) < 100:
+                break
+            await asyncio.sleep(1.05)
     return candidates
 
 
@@ -839,8 +1234,13 @@ def print_summary(manifest: dict[str, ManifestEntry]) -> None:
 
 async def run_collector(args: argparse.Namespace) -> None:
     artists_by_slug, match_pairs = load_artists()
-    manifest = load_manifest()
-    print(f"[start] existing manifest entries: {len(manifest)}", flush=True)
+    out_manifest_path = MANIFEST_PATH
+    if args.manifest_path:
+        out_manifest_path = Path(args.manifest_path)
+    manifest = load_manifest(MANIFEST_PATH)
+    if out_manifest_path != MANIFEST_PATH and out_manifest_path.exists():
+        manifest.update(load_manifest(out_manifest_path))
+    print(f"[start] existing manifest entries: {len(manifest)} (writing to {out_manifest_path.name})", flush=True)
 
     if args.rebuild_explain:
         count = rebuild_explain_files(manifest, artists_by_slug)
@@ -857,7 +1257,8 @@ async def run_collector(args: argparse.Namespace) -> None:
         return
 
     sources = [s.strip().lower() for s in args.sources.split(",") if s.strip()]
-    limits = httpx.Limits(max_connections=args.concurrency * 2, max_keepalive_connections=args.concurrency)
+    max_conns = max(48, args.concurrency * 4)
+    limits = httpx.Limits(max_connections=max_conns, max_keepalive_connections=max_conns // 2)
     headers = {"User-Agent": USER_AGENT}
 
     async with httpx.AsyncClient(headers=headers, limits=limits, follow_redirects=True) as client:
@@ -865,16 +1266,31 @@ async def run_collector(args: argparse.Namespace) -> None:
         failed = 0
         existing_keys = set(manifest.keys())
 
+        def record_entry(entry: ManifestEntry) -> None:
+            nonlocal downloaded
+            if entry.key in existing_keys:
+                return
+            manifest[entry.key] = entry
+            existing_keys.add(entry.key)
+            append_manifest(entry, out_manifest_path)
+            downloaded += 1
+            if downloaded % 25 == 0 or len(manifest) >= args.target:
+                print(
+                    f"[progress] saved={len(manifest)}/{args.target} "
+                    f"(session +{downloaded}, failed={failed}) last={entry.artist_slug}/{entry.filename}",
+                    flush=True,
+                )
+
         async def process_batch(candidates: list[Candidate], source_concurrency: int) -> None:
-            nonlocal downloaded, failed
+            nonlocal failed
             if not candidates or len(manifest) >= args.target:
                 return
             sem = asyncio.Semaphore(source_concurrency)
             stop_event = asyncio.Event()
 
             async def worker(cand: Candidate) -> None:
-                nonlocal downloaded, failed
-                if stop_event.is_set():
+                nonlocal failed
+                if stop_event.is_set() or cand.key in existing_keys:
                     return
                 async with sem:
                     if stop_event.is_set() or len(manifest) >= args.target:
@@ -884,74 +1300,185 @@ async def run_collector(args: argparse.Namespace) -> None:
                     if entry is None:
                         failed += 1
                         return
-                    manifest[entry.key] = entry
-                    existing_keys.add(entry.key)
-                    append_manifest(entry)
-                    downloaded += 1
-                    if downloaded % 25 == 0 or len(manifest) >= args.target:
-                        print(
-                            f"[progress] saved={len(manifest)}/{args.target} "
-                            f"(session +{downloaded}, failed={failed}) last={entry.artist_slug}/{entry.filename}",
-                            flush=True,
-                        )
+                    record_entry(entry)
                     if len(manifest) >= args.target:
                         stop_event.set()
 
             tasks = [asyncio.create_task(worker(c)) for c in candidates]
             await asyncio.gather(*tasks)
 
-        if "nga" in sources and len(manifest) < args.target:
+        async def run_nga() -> None:
+            if len(manifest) >= args.target:
+                return
             await ensure_nga_csvs(client)
             nga_budget = min(args.target - len(manifest) + 200, args.nga_limit)
             nga_cands = load_nga_candidates(match_pairs, existing_keys, args.max_edge, nga_budget)
             await process_batch(nga_cands, max(2, min(8, args.concurrency)))
 
-        if "met" in sources and len(manifest) < args.target:
+        async def run_cma() -> None:
+            if len(manifest) >= args.target:
+                return
             remaining = args.target - len(manifest)
-            met_id_cap = min(args.met_limit, remaining * 2 + 200)
+            cma_budget = min(args.cma_limit, remaining + 200)
+            cma_cands = await fetch_cma_candidates(client, match_pairs, existing_keys, cma_budget)
+            print(f"[cma] usable CC0 candidates: {len(cma_cands)}", flush=True)
+            await process_batch(cma_cands, max(4, min(12, args.concurrency)))
+
+        async def run_rijks() -> None:
+            nonlocal failed
+            if len(manifest) >= args.target:
+                return
+            remaining = args.target - len(manifest)
+            rijks_cap = min(args.rijks_limit, remaining + 400)
+            rijks_items = await discover_rijks_urls(client, rijks_cap)
+            rijks_items = [
+                (uri, atype)
+                for uri, atype in rijks_items
+                if f"rijks:{uri.rstrip('/').split('/')[-1]}" not in existing_keys
+            ]
+            print(f"[rijks] streaming metadata + downloads for {len(rijks_items)} items ...", flush=True)
+            rijks_conc = max(4, min(10, args.concurrency))
+            sem_meta = asyncio.Semaphore(rijks_conc)
+            sem_img = asyncio.Semaphore(rijks_conc)
+            stop_rijks = asyncio.Event()
+            meta_errors = 0
+
+            async def rijks_worker(uri: str, atype: str) -> None:
+                nonlocal failed, meta_errors
+                if stop_rijks.is_set() or len(manifest) >= args.target:
+                    stop_rijks.set()
+                    return
+                cand: Candidate | None = None
+                async with sem_meta:
+                    if stop_rijks.is_set() or len(manifest) >= args.target:
+                        stop_rijks.set()
+                        return
+                    try:
+                        cand = await fetch_rijks_candidate(client, uri, atype, match_pairs, args.max_edge)
+                    except Exception:
+                        meta_errors += 1
+                        if meta_errors % 50 == 0:
+                            print(f"[rijks] meta_errors={meta_errors}", flush=True)
+                if cand is None:
+                    return
+                async with sem_img:
+                    if stop_rijks.is_set() or len(manifest) >= args.target:
+                        stop_rijks.set()
+                        return
+                    entry = await download_candidate(client, cand, args.max_edge)
+                    if entry is None:
+                        failed += 1
+                        return
+                    record_entry(entry)
+                    if len(manifest) >= args.target:
+                        stop_rijks.set()
+
+            chunk_size = 200
+            for i in range(0, len(rijks_items), chunk_size):
+                if stop_rijks.is_set() or len(manifest) >= args.target:
+                    break
+                chunk = rijks_items[i : i + chunk_size]
+                await asyncio.gather(*(rijks_worker(u, t) for u, t in chunk))
+            print(f"[rijks] finished: meta_errors={meta_errors}", flush=True)
+
+        async def run_met() -> None:
+            nonlocal failed
+            if len(manifest) >= args.target:
+                return
+            remaining = args.target - len(manifest)
+            met_id_cap = min(args.met_limit, remaining * 2 + 500)
             met_ids = await discover_met_ids(client, (11, 9), met_id_cap)
             met_ids = [oid for oid in met_ids if f"met:{oid}" not in existing_keys]
-            print(f"[met] fetching object metadata for {len(met_ids)} IDs ...", flush=True)
-            sem_meta = asyncio.Semaphore(min(8, args.concurrency))
-            met_cands: list[Candidate] = []
+            print(f"[met] streaming metadata + downloads for {len(met_ids)} IDs ...", flush=True)
+            # Met uses Imperva WAF; keep metadata concurrency low & paced to avoid 403 blocks.
+            sem_meta = asyncio.Semaphore(2)
+            sem_img = asyncio.Semaphore(max(4, min(8, args.concurrency)))
+            stop_met = asyncio.Event()
+            meta_errors = 0
+            meta_skipped = 0
 
-            async def meta_worker(oid: int) -> None:
-                if len(met_cands) >= remaining + 150:
+            async def met_stream_worker(oid: int) -> None:
+                nonlocal failed, meta_errors, meta_skipped
+                if stop_met.is_set() or len(manifest) >= args.target:
+                    stop_met.set()
                     return
+                cand: Candidate | None = None
                 async with sem_meta:
-                    if len(met_cands) >= remaining + 150:
+                    if stop_met.is_set() or len(manifest) >= args.target:
+                        stop_met.set()
                         return
                     try:
                         cand = await fetch_met_candidate(client, oid, match_pairs)
-                        if cand is not None:
-                            met_cands.append(cand)
                     except Exception:
+                        meta_errors += 1
+                        if meta_errors % 25 == 0:
+                            print(f"[met] meta_errors={meta_errors} meta_skipped={meta_skipped}", flush=True)
+                    await asyncio.sleep(0.35)
+                if cand is None:
+                    meta_skipped += 1
+                    return
+                async with sem_img:
+                    if stop_met.is_set() or len(manifest) >= args.target:
+                        stop_met.set()
                         return
+                    entry = await download_candidate(client, cand, args.max_edge)
+                    if entry is None:
+                        failed += 1
+                        return
+                    record_entry(entry)
+                    if len(manifest) >= args.target:
+                        stop_met.set()
 
-            await asyncio.gather(*(meta_worker(oid) for oid in met_ids))
-            print(f"[met] usable CC0 candidates: {len(met_cands)}", flush=True)
-            await process_batch(met_cands, max(2, min(8, args.concurrency)))
+            chunk_size = 100
+            for i in range(0, len(met_ids), chunk_size):
+                if stop_met.is_set() or len(manifest) >= args.target:
+                    break
+                chunk = met_ids[i : i + chunk_size]
+                await asyncio.gather(*(met_stream_worker(oid) for oid in chunk))
+            print(
+                f"[met] finished: meta_errors={meta_errors} meta_skipped={meta_skipped}",
+                flush=True,
+            )
 
-        if "aic" in sources and len(manifest) < args.target:
+        async def run_aic() -> None:
+            if len(manifest) >= args.target:
+                return
             remaining = args.target - len(manifest)
-            aic_budget = min(args.aic_limit, remaining + 100)
+            aic_budget = min(args.aic_limit, remaining + 200)
             aic_cands = await fetch_aic_candidates(client, match_pairs, existing_keys, aic_budget)
-            await process_batch(aic_cands, 2)
+            print(f"[aic] usable CC0 candidates: {len(aic_cands)}", flush=True)
+            await process_batch(aic_cands, max(4, min(6, args.concurrency)))
 
-    explain_count = rebuild_explain_files(manifest, artists_by_slug)
-    print(f"[explain] wrote {explain_count} explain.md files under data/raw/", flush=True)
+        source_runners = {
+            "nga": run_nga,
+            "cma": run_cma,
+            "rijks": run_rijks,
+            "met": run_met,
+            "aic": run_aic,
+        }
+        coros = [source_runners[s]() for s in sources if s in source_runners]
+        if coros:
+            print(f"[start] running {len(coros)} source(s) concurrently: {sources}", flush=True)
+            await asyncio.gather(*coros)
+
+    if out_manifest_path == MANIFEST_PATH:
+        explain_count = rebuild_explain_files(manifest, artists_by_slug)
+        print(f"[explain] wrote {explain_count} explain.md files under data/raw/", flush=True)
     print_summary(manifest)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Collect 1400-1600 Renaissance CC0 artworks")
     parser.add_argument("--target", type=int, default=100, help="Total target images in manifest")
-    parser.add_argument("--sources", type=str, default="nga,met,aic", help="Comma-separated sources: nga,met,aic")
+    parser.add_argument("--sources", type=str, default="nga,cma,rijks,aic,met", help="Comma-separated sources: nga,cma,rijks,aic,met")
     parser.add_argument("--max-edge", type=int, default=1400, help="Max image edge length in pixels")
-    parser.add_argument("--concurrency", type=int, default=8, help="Max concurrent image downloads per source")
-    parser.add_argument("--nga-limit", type=int, default=6000, help="Max candidates pulled from NGA")
-    parser.add_argument("--met-limit", type=int, default=4500, help="Max IDs scanned from Met")
-    parser.add_argument("--aic-limit", type=int, default=2000, help="Max candidates pulled from AIC")
+    parser.add_argument("--concurrency", type=int, default=12, help="Max concurrent image downloads per source")
+    parser.add_argument("--nga-limit", type=int, default=7000, help="Max candidates pulled from NGA")
+    parser.add_argument("--cma-limit", type=int, default=4000, help="Max candidates pulled from CMA")
+    parser.add_argument("--rijks-limit", type=int, default=5500, help="Max items pulled from Rijksmuseum")
+    parser.add_argument("--met-limit", type=int, default=10500, help="Max IDs scanned from Met")
+    parser.add_argument("--aic-limit", type=int, default=5000, help="Max candidates pulled from AIC")
+    parser.add_argument("--manifest-path", type=str, default="", help="Optional separate manifest output path for parallel processes")
     parser.add_argument("--rebuild-explain", action="store_true", help="Only rebuild explain.md from manifest")
     return parser.parse_args()
 

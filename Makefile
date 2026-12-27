@@ -1,12 +1,12 @@
 .PHONY: help collect explain catalog thumbs live live-4x3 preview compare compare-edge render render-4x3 render-fast render-fast-4x3 stats open
 
 UV := uv run
-TARGET ?= 10000
+TARGET ?= 20000
 WORKERS ?= 10
 CHUNK_SEC ?= 3
 # 최소/최대 화면 분할 수 (한 변 기준: 2->4칸, 16->256칸)
-MIN_SPLIT ?= 3
-MAX_SPLIT ?= 27
+MIN_SPLIT ?= 5
+MAX_SPLIT ?= 128
 START ?= 0
 DURATION ?= 60
 ALPHA ?= 0.0
@@ -29,8 +29,8 @@ FADE ?= 4
 help: ## 사용 가능한 명령어 보기
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-collect: ## 르네상스(1400-1600) 이미지 병렬 수집 / 이어받기 (기본 10,000장)
-	$(UV) scripts/fetch_paintings.py --target $(TARGET) --sources nga,met,aic --max-edge 1200 --concurrency 8 --nga-limit 6000 --met-limit 4500 --aic-limit 2000
+collect: ## 르네상스(1400-1600) 이미지 병렬 수집 / 이어받기 (기본 20,000장)
+	$(UV) scripts/fetch_paintings.py --target $(TARGET) --sources nga,cma,aic,met --max-edge 1200 --concurrency 8 --nga-limit 7000 --cma-limit 4000 --aic-limit 5000 --met-limit 10500
 
 explain: ## 모든 작가 폴더의 explain.md 재생성
 	$(UV) scripts/fetch_paintings.py --rebuild-explain
