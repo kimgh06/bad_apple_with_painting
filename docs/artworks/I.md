@@ -1,6 +1,6 @@
-# 사용 작품: I
+# Artworks used: I
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Icilio Federico Joni (Italian, 1866–1946) (1)
 

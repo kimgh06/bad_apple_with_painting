@@ -1,6 +1,6 @@
-# 사용 작품: W
+# Artworks used: W
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Wang Fu (Chinese, 1362–1416) (1)
 

@@ -1,6 +1,6 @@
-# 사용 작품: V
+# Artworks used: V
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Valerio Belli (1)
 

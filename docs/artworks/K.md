@@ -1,6 +1,6 @@
-# 사용 작품: K
+# Artworks used: K
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Kaihō Yūshō (Japanese, 1533–1615) (3)
 

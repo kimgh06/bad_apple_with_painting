@@ -1,6 +1,6 @@
-# 사용 작품: T
+# Artworks used: T
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Taddeo di Bartolo (1)
 

@@ -1,6 +1,6 @@
-# 사용 작품: H
+# Artworks used: H
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Haidar Kashmiri (Indian, active late 1500s-early 1600s) (1)
 

@@ -1,6 +1,6 @@
-# 사용 작품: L
+# Artworks used: L
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## L'Ortolano (Giovanni Battista Benvenuti) (1)
 

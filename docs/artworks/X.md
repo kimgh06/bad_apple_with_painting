@@ -1,6 +1,6 @@
-# 사용 작품: X
+# Artworks used: X
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Xia Chang (1)
 

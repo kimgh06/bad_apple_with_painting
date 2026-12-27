@@ -1,14 +1,14 @@
 # Renaissance Bad Apple!!
 
-*Bad Apple!!* 영상의 모든 프레임을 1400–1600년 무렵의 실제 미술 작품으로 채운 모자이크입니다. 화면을 쿼드트리로 나누고, 각 칸마다 모양·윤곽·색이 가장 가까운 작품을 찾아 넣습니다. 코드는 AI의 도움을 받아 작성했으며, 작품 이미지는 모두 미술관 공개 컬렉션에서 가져왔습니다.
+A mosaic version of *Bad Apple!!* in which every frame is made of real artworks from around 1400–1600. Each frame is split with a quadtree, and each cell is filled with the artwork closest to it in shape, contour, and color. The code was written with the help of AI. The artwork images all come from museums' open collections.
 
-동작 방식은 [REPORT.md](REPORT.md)에 있고, 실행 명령은 `make help`로 볼 수 있습니다.
+See [REPORT.md](REPORT.md) (in Korean) for how it works, and run `make help` for the available commands.
 
-## 영상에 쓰인 작품
+## Artworks in the video
 
-전체 영상(3분 39초)에 작품 **13,808점**이 나옵니다. 판화와 소묘, 회화, 필사본 등이 섞여 있습니다.
+The full video (3:39) uses **13,808 artworks**, including prints, drawings, paintings, and manuscripts.
 
-| 소장처 | 작품 수 |
+| Collection | Artworks |
 | --- | ---: |
 | National Gallery of Art, Washington | 5,948 |
 | Art Institute of Chicago | 3,782 |
@@ -16,11 +16,11 @@
 | Rijksmuseum, Amsterdam | 1,364 |
 | The Metropolitan Museum of Art, New York | 678 |
 
-### 전체 목록
+### Full list
 
-작가 이름의 첫 글자별로 나눈 목록입니다. 작품마다 제목, 제작 연도, 소장처가 있고, 제목을 누르면 소장처의 작품 페이지로 이동합니다. 작가 미상 작품은 대부분 A(anonymous)와 U(Unknown)에 있습니다.
+The list is split by the first letter of the artist's name. Each entry gives the title, date, and collection, and the title links to the museum's page for the work. Most works by unidentified artists are under A (anonymous) and U (Unknown).
 
-| 첫 글자 | 작품 수 |
+| First letter | Artworks |
 | --- | ---: |
 | [A](docs/artworks/A.md) | 2,617 |
 | [B](docs/artworks/B.md) | 333 |

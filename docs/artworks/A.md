@@ -1,6 +1,6 @@
-# 사용 작품: A
+# Artworks used: A
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Abd al-Rahim, the Anbarin-Qalam (Indian, active c. 1590–1630) (1)
 

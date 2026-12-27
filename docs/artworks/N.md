@@ -1,6 +1,6 @@
-# 사용 작품: N
+# Artworks used: N
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Narihide (Japanese, active 1500s) (1)
 

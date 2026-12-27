@@ -1,6 +1,6 @@
-# 사용 작품: J
+# Artworks used: J
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Jacob Binck (7)
 

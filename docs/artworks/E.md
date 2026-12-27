@@ -1,6 +1,6 @@
-# 사용 작품: E
+# Artworks used: E
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Eduard DuBois (1)
 

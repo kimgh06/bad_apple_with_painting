@@ -1,6 +1,6 @@
-# 사용 작품: Z
+# Artworks used: Z
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Zacharias Dolendo (4)
 

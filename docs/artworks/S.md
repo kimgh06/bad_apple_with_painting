@@ -1,6 +1,6 @@
-# 사용 작품: S
+# Artworks used: S
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Sadiqi (1)
 

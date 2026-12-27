@@ -1,6 +1,6 @@
-# 사용 작품: R
+# Artworks used: R
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Raffaellino del Garbo (also known as Raffaelle de' Capponi and Raffaelle de' Carli) (2)
 

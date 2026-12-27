@@ -1,6 +1,6 @@
-# 사용 작품: M
+# Artworks used: M
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Maarten de Vos (17)
 

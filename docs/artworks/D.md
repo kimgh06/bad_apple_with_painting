@@ -1,6 +1,6 @@
-# 사용 작품: D
+# Artworks used: D
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Dai Jin (2)
 

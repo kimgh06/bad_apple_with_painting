@@ -1,6 +1,6 @@
-# 사용 작품: Y
+# Artworks used: Y
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Yamada Dōan (Japanese, d. 1571) (1)
 

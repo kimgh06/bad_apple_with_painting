@@ -1,6 +1,6 @@
-# 사용 작품: U
+# Artworks used: U
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Ugo da Carpi (Italian, c. 1479–c. 1532) (6)
 

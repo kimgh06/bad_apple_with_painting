@@ -1,6 +1,6 @@
-# 사용 작품: Q
+# Artworks used: Q
 
-[목록으로 돌아가기](../../README.md)
+[Back to the list](../../README.md)
 
 ## Qiu Ying (4)
 
