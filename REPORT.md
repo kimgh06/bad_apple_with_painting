@@ -102,7 +102,7 @@ flowchart TD
 | 사전 계산 배열 파일 | 크기 | 내용 |
 | --- | ---: | --- |
 | `data/catalog_shapes.npy` | 47.02 MB | `[64192, 192]` float32, 16×12 정규화 명도 벡터 |
-| `data/catalog_shapes_n.npy` | 47.02 MB | `[64192, 192]` float32, 영평균 단위벡터(상관계수 고속 내적용) |
+| `data/catalog_shapes_n.npy` | 47.02 MB | `[64192, 192]` float32, 영평균 단위벡터(현재 렌더러는 사용하지 않고 `catalog_shapes.npy`에서 유도) |
 | `data/catalog_edges.npy` | 47.02 MB | `[64192, 192]` float32, 64×48 Sobel 크기(magnitude) 16×12 벡터 |
 | `data/catalog_grad.npy` | 94.03 MB | `[64192, 384]` float32, 방향 포함 16×12 `[gx, gy]` Sobel 그래디언트 벡터 |
 
@@ -274,16 +274,21 @@ leaf_entries.sort(key=lambda e: (-(e[2] * e[3]), -e[10], e[1], e[0]))
 
 실행 머신 조회(`sysctl`) 결과, 본 시스템은 **Apple M5 Pro / 15코어 CPU / 24 GB 통합 메모리** 환경에서 동작한다.
 
-- **메모리 예산 고려**: 각 상주 워커는 `catalog.json`, `shapes`/`shapes_n`/`grad` 행렬(합계 약 188 MB + 파이썬 객체 오버헤드), `TileCache`(원본 400 + 썸네일 1,600 + 리사이즈 타일 1,600 LRU)를 보유한다. 24 GB 메모리에서 안정성과 처리량을 균형 잡기 위해 `Makefile` 기본 워커 수를 **`WORKERS=10`**, 청크 길이를 **`CHUNK_SEC=3`초**로 설정했다.
+- **메모리 예산 고려**: 정렬·필터링된 `shapes`/`grad` 행렬은 렌더링 시작 시 한 벌만 저장하고 모든 워커가 mmap으로 공유한다. 워커별 `TileCache`는 개수가 아닌 용량으로 제한한다(원본 192 MB, 썸네일 128 MB, 리사이즈 타일 128 MB). `MAX_SPLIT=128`에서 워커당 메모리는 약 1.0 GB이다(GPU 버퍼 포함). 24 GB 메모리에서 안정성과 처리량을 균형 잡기 위해 `Makefile` 기본 워커 수를 **`WORKERS=10`**, 청크 길이를 **`CHUNK_SEC=3`초**로 설정했다.
 
 ### 6.2 핵심 병렬화·최적화 기법
 
-1. **`multiprocessing.get_context("spawn")` 상주 워커 풀**: 청크마다 새 프로세스를 띄워 카탈로그를 반복 로드하는 낭비를 제거하고, `_worker_main()`이 워커당 `load_render_context()`를 **단 1회**만 수행한 뒤 `task_queue`에서 `None` 센티넬을 받을 때까지 청크를 연속 처리한다.
+1. **`multiprocessing.get_context("spawn")` 상주 워커 풀**: 청크마다 새 프로세스를 띄워 카탈로그를 반복 로드하는 낭비를 제거하고, `_worker_main()`이 워커당 `load_shared_context()`를 **단 1회**만 수행한 뒤 `task_queue`에서 `None` 센티넬을 받을 때까지 청크를 연속 처리한다.
 2. **스레드 충돌 제어 (Oversubscription 방지)**: 워커 스폰 **이전**에 `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS`, `NUMEXPR_NUM_THREADS`를 모두 `1`로 고정하고, 워커 내부에서 `cv2.setNumThreads(1)`을 호출해 10개 워커 간 BLAS/OpenMP 스레드 경합을 차단한다.
 3. **Sobel 기반 LJF (Longest-Job-First) 스케줄링**: `estimate_chunk_complexities()`가 각 청크의 20%, 50%, 80% 지점 프레임 3장을 64×48로 축소해 평균 Sobel 그래디언트 밀도를 추정하고, 복잡한 청크부터 내림차순으로 큐에 투입해 tail latency(마지막 느린 청크 대기)를 줄인다.
 4. **2-Pass `ThreadPoolExecutor` 프리페치**: `render_segment()`는 프레임 내 모든 리프의 타일을 먼저 결정(Pass 1)한 뒤, 누락된 디스크 I/O와 OpenCV 리사이즈(GIL 해제 C++ 연산)를 `TileCache.prefetch()`로 병렬 처리(`io-threads=2` 기본 병렬 모드, 단일 모드 `6`)하고 합성(Pass 2)한다.
 5. **병렬 배지 스탬핑 (`stamp_chunks_parallel`)**: 워커 렌더링 단계에서는 `--no-total-text --no-cells-text`로 우측 하단 배지를 비워 둔 채 `*.used.json`과 `*.cells.json`만 기록한다. 이후 전체 청크의 정확한 전역 누적 카운트를 계산하고 `ThreadPoolExecutor`로 모든 청크에 병렬 스탬핑한다.
 6. **하드웨어 가속 인코딩 (`h264_videotoolbox`) & 무손실 병합**: macOS에서 `open_ffmpeg_writer()`가 `h264_videotoolbox` 지원 여부를 자동 감지(`--codec auto`)해 사용한다. 중간 청크(`16x9`)는 고비트레이트(`45M`, `libx264` 폴백 시 `CRF 12 / ultrafast`)로 저장하고, 스탬핑된 청크는 `ffmpeg -f concat -c:v copy`로 비디오 재인코딩 없이 AAC 192 kbps 오디오만 먹싱해 이중 손실을 최소화한다.
+7. **GPU 타일 매칭 (`scripts/gpu_matcher.py`)**: Apple Silicon에서는 MLX(Metal)로 타일 64개의 점수를 한 번에 계산하고, 프레임 내 중복 금지 규칙이 있는 최종 선택은 CPU가 순서대로 수행한다. MLX가 없는 환경이나 `--matcher cpu`에서는 CPU 경로를 사용한다. 점수 공식이 두 곳에 있으므로 수정 후 `uv run scripts/check_gpu_matcher.py`로 일치 여부를 확인한다.
+8. **소형 타일 아틀라스 (`data/tiles/`)**: 23×17px 이하 타일을 모든 패치에 대해 미리 만들어 mmap으로 공유해 JPEG 반복 디코딩을 없앤다. 첫 렌더링 시 자동 생성되며(`MAX_SPLIT=128`: 약 25초, 718 MB), 카탈로그나 썸네일이 바뀌면 다시 만든다.
+9. **워커 배분과 무관한 결과**: 청크마다 타일 캐시와 평균색을 초기화해, 워커 수가 달라도 같은 타일이 선택된다.
+
+`MAX_SPLIT=128`, 워커 10개, 100초 지점부터 40초 구간의 전체 처리 시간은 71.5초(16.8 fps)이다.
 
 ### 6.3 실측 산출물 및 검증 지표
 

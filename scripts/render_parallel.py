@@ -37,11 +37,13 @@ from render_video import (
     CANVAS_W,
     CATALOG_PATH,
     SIDEBAR_W,
+    build_tile_atlas,
     load_font,
-    load_render_context,
+    load_shared_context,
     open_ffmpeg_writer,
     parse_args as parse_render_args,
     render_segment,
+    save_shared_context,
 )
 
 DEFAULT_VIDEO = ROOT / "input" / "bad_apple_video.mp4"
@@ -476,6 +478,7 @@ def _resolve_io_threads(workers: int, passthrough: list[str]) -> tuple[int, bool
 
 def _worker_main(
     slot: int,
+    ctx_dir: Path,
     io_threads: int,
     base_cli_args: list[str],
     add_io_threads: bool,
@@ -485,7 +488,7 @@ def _worker_main(
     """Persistent worker process: loads RenderContext once, then renders chunks until None sentinel."""
     try:
         t_load = time.time()
-        ctx = load_render_context(io_threads=io_threads)
+        ctx = load_shared_context(ctx_dir, io_threads)
         load_sec = time.time() - t_load
     except Exception:
         result_queue.put(("init_error", slot, traceback.format_exc()))
@@ -784,6 +787,17 @@ def main() -> None:
     ]
 
     mp_ctx = multiprocessing.get_context("spawn")
+    build_tile_atlas(parse_render_args(base_cli_args).grid_size, workers)
+
+    # Built in a throwaway process so the parent does not keep the ~1 GB JSON heap
+    ctx_dir = chunks_dir / "_context"
+    ctx_dir.mkdir()
+    builder = mp_ctx.Process(target=save_shared_context, args=(ctx_dir,))
+    builder.start()
+    builder.join()
+    if builder.exitcode != 0:
+        raise RuntimeError(f"Shared context build failed (exit {builder.exitcode})")
+
     task_queue = mp_ctx.Queue()
     result_queue = mp_ctx.Queue()
 
@@ -797,7 +811,7 @@ def main() -> None:
     for slot in range(workers):
         proc = mp_ctx.Process(
             target=_worker_main,
-            args=(slot, io_threads, base_cli_args, add_io_threads, task_queue, result_queue),
+            args=(slot, ctx_dir, io_threads, base_cli_args, add_io_threads, task_queue, result_queue),
         )
         proc.start()
         procs.append(proc)
@@ -967,6 +981,7 @@ def main() -> None:
             if p.is_alive():
                 p.terminate()
                 p.join(timeout=2.0)
+        shutil.rmtree(ctx_dir, ignore_errors=True)
 
     print(
         f"[parallel] persistent pool finished: catalog_loads={catalog_loads} for {num_chunks} chunks",

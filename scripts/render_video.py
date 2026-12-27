@@ -11,6 +11,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import multiprocessing
+import pickle
 import shutil
 import subprocess
 import sys
@@ -20,7 +22,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import cv2
 import numpy as np
@@ -29,12 +31,13 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "data" / "catalog.json"
 SHAPES_PATH = ROOT / "data" / "catalog_shapes.npy"
-SHAPES_NORM_PATH = ROOT / "data" / "catalog_shapes_n.npy"
 EDGES_PATH = ROOT / "data" / "catalog_edges.npy"
 GRAD_PATH = ROOT / "data" / "catalog_grad.npy"
 ARTISTS_PATH = ROOT / "config" / "artists.json"
 THUMBS_DIR = ROOT / "data" / "thumbs"
 THUMB_INDEX_PATH = THUMBS_DIR / "index.json"
+TILES_DIR = ROOT / "data" / "tiles"
+ATLAS_MAX_PX = 23 * 17
 EXCLUDE_KEYS_PATH = ROOT / "data" / "meta" / "exclude_keys.json"
 THUMB_MAX_W = 360
 THUMB_MAX_H = 270
@@ -97,6 +100,24 @@ def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     return font
 
 
+class ByteLRU(OrderedDict[Any, np.ndarray]):
+    """LRU of arrays bounded by total bytes (entry counts say nothing about RAM use)."""
+
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__()
+        self.max_bytes = max_bytes
+        self.nbytes = 0
+
+    def put(self, key: Any, arr: np.ndarray) -> None:
+        old = self.pop(key, None)
+        if old is not None:
+            self.nbytes -= old.nbytes
+        self[key] = arr
+        self.nbytes += arr.nbytes
+        while self.nbytes > self.max_bytes and len(self) > 1:
+            self.nbytes -= self.popitem(last=False)[1].nbytes
+
+
 class TileCache:
     """LRU cache of resized 4:3 BGR tiles keyed by (item_idx, tw, th).
 
@@ -105,16 +126,22 @@ class TileCache:
     originals for larger tiles (e.g. 8x8 = 720x540) for 0% quality loss.
     """
 
-    def __init__(self, items: list[dict[str, Any]], max_entries: int = 1600) -> None:
+    def __init__(self, items: list[dict[str, Any]]) -> None:
         self.items = items
-        self.max_entries = max_entries
-        self._cache: OrderedDict[tuple[int, int, int], np.ndarray] = OrderedDict()
-        self._raw_cache: OrderedDict[str, np.ndarray] = OrderedDict()
-        self._thumb_cache: OrderedDict[str, np.ndarray] = OrderedDict()
+        self._cache = ByteLRU(128 << 20)
+        self._raw_cache = ByteLRU(192 << 20)
+        self._thumb_cache = ByteLRU(128 << 20)
         self._thumb_exists: dict[str, bool] = {}
         self._thumb_index: dict[str, tuple[int, int]] = {}
         self._mean_bgr: dict[int, np.ndarray] = {}
+        self._atlas: dict[tuple[int, int], np.ndarray] = {}
         self._load_thumb_index()
+
+    def open_atlas(self) -> None:
+        """Memory-map prebuilt tiny tiles (see build_tile_atlas); all workers share the pages."""
+        for path in atlas_dir().glob("*.npy"):
+            tiles = np.load(path, mmap_mode="r")
+            self._atlas[(tiles.shape[2], tiles.shape[1])] = tiles
 
     def _load_thumb_index(self) -> None:
         if not THUMB_INDEX_PATH.exists():
@@ -131,6 +158,12 @@ class TileCache:
                 oh = int(dims[1])
                 if ow > 0 and oh > 0:
                     self._thumb_index[str(rel_path)] = (ow, oh)
+
+    def reset_tiles(self) -> None:
+        """Forget tiles and their mean colors, which steer later picks: a chunk's output must
+        not depend on which chunks this worker rendered before. Decoded images stay cached."""
+        self._cache = ByteLRU(self._cache.max_bytes)
+        self._mean_bgr.clear()
 
     def get_mean_bgr(self, idx: int) -> np.ndarray | None:
         return self._mean_bgr.get(idx)
@@ -174,19 +207,15 @@ class TileCache:
 
     def _load_source(self, src_key: str, path: Path, is_thumb: bool) -> np.ndarray | None:
         store = self._raw_cache
-        max_store = 400
         if is_thumb:
             store = self._thumb_cache
-            max_store = 1600
         if src_key in store:
             store.move_to_end(src_key)
             return store[src_key]
         bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
         if bgr is None or bgr.size == 0:
             return None
-        store[src_key] = bgr
-        if len(store) > max_store:
-            store.popitem(last=False)
+        store.put(src_key, bgr)
         return bgr
 
     def get(self, idx: int, tw: int, th: int) -> np.ndarray:
@@ -195,6 +224,12 @@ class TileCache:
             self._cache.move_to_end(key)
             return self._cache[key]
         item = self.items[idx]
+        atlas = self._atlas.get((tw, th))
+        if atlas is not None:
+            tile = np.array(atlas[item["catalog_idx"]])
+            if idx not in self._mean_bgr:
+                self._mean_bgr[idx] = tile.mean(axis=(0, 1)).astype(np.float32) / 255.0
+            return tile
         src_key, path, is_thumb, orig_dims = self._resolve_source(item["rel_path"], tw, th)
         src = self._load_source(src_key, path, is_thumb)
         if src is None:
@@ -205,11 +240,9 @@ class TileCache:
             if tw > crop.shape[1] or th > crop.shape[0]:
                 interp = cv2.INTER_CUBIC
             tile = cv2.resize(crop, (tw, th), interpolation=interp)
-        self._cache[key] = tile
+        self._cache.put(key, tile)
         if idx not in self._mean_bgr:
             self._mean_bgr[idx] = tile.mean(axis=(0, 1)).astype(np.float32) / 255.0
-        if len(self._cache) > self.max_entries:
-            self._cache.popitem(last=False)
         return tile
 
     def prefetch(self, keys: list[tuple[int, int, int]], pool: ThreadPoolExecutor | None) -> None:
@@ -218,7 +251,7 @@ class TileCache:
         missing: list[tuple[int, int, int]] = []
         seen: set[tuple[int, int, int]] = set()
         for key in keys:
-            if key not in self._cache and key not in seen:
+            if key not in self._cache and key not in seen and key[1:] not in self._atlas:
                 seen.add(key)
                 missing.append(key)
         if len(missing) <= 1:
@@ -254,13 +287,9 @@ class TileCache:
                 if bgr is not None:
                     batch_sources[src_key] = bgr
                     store = self._raw_cache
-                    max_store = 400
                     if is_thumb:
                         store = self._thumb_cache
-                        max_store = 1600
-                    store[src_key] = bgr
-                    if len(store) > max_store:
-                        store.popitem(last=False)
+                    store.put(src_key, bgr)
 
         def _resize_one(key: tuple[int, int, int]) -> tuple[tuple[int, int, int], np.ndarray]:
             idx, tw, th = key
@@ -277,11 +306,9 @@ class TileCache:
 
         for key, tile in pool.map(_resize_one, missing):
             idx = key[0]
-            self._cache[key] = tile
+            self._cache.put(key, tile)
             if idx not in self._mean_bgr:
                 self._mean_bgr[idx] = tile.mean(axis=(0, 1)).astype(np.float32) / 255.0
-            if len(self._cache) > self.max_entries:
-                self._cache.popitem(last=False)
 
 
 def compute_quadtree(
@@ -491,11 +518,122 @@ def _bgr_to_ab(bgr: np.ndarray) -> np.ndarray:
     return (lab[0, 0, 1:3].astype(np.float32) - 128.0) / 128.0
 
 
+@dataclass
+class LeafMatch:
+    """Catalog-wide dot products for one leaf (rows are views into LeafMatcher buffers)."""
+
+    mean: float
+    std: float
+    sq: float
+    centered_norm: float
+    centered_dot: np.ndarray  # shapes @ (leaf - mean)
+    edge_corr: np.ndarray | None
+
+
+class LeafMatcher:
+    """Computes leaf-vs-catalog dot products in batches.
+
+    One matrix-matrix product over 16 leaves streams the catalog from RAM once instead
+    of 16 times; parallel workers otherwise saturate memory bandwidth.
+    """
+
+    BATCH = 16
+
+    def __init__(self, shapes: np.ndarray, edges: np.ndarray | None) -> None:
+        self.shapes = shapes
+        self.edges = edges
+        # Reused buffers: fresh multi-MB arrays would page-fault on every batch
+        self._bufs = [np.empty((self.BATCH, shapes.shape[0]), dtype=np.float32) for _ in range(2)]
+        self._spec_bufs = [np.empty((self.BATCH, shapes.shape[0]), dtype=np.float32) for _ in range(2)]
+        self._patches: list[np.ndarray] = []
+        self._pending: list[int] = []
+        self._likely: set[int] = set()
+        self._ready: dict[int, LeafMatch] = {}
+        self._spec: dict[int, LeafMatch] = {}
+
+    def start_frame(self, patches: list[np.ndarray], likely: list[int]) -> None:
+        """`likely` lists leaf positions (ascending) expected to need a match this frame."""
+        self._patches = patches
+        self._pending = likely[::-1]
+        self._likely = set(likely)
+        self._ready = {}
+        self._spec = {}
+
+    def get(self, pos: int) -> LeafMatch:
+        if pos not in self._likely:
+            # A held tile lost its artwork to an earlier leaf. Its neighbours often do too, and
+            # 16 products cost under twice one, so compute the next held leaves speculatively.
+            if pos not in self._spec:
+                batch = [i for i in range(pos, len(self._patches)) if i not in self._likely][: self.BATCH]
+                self._spec = self._compute(batch, self._spec_bufs)
+            return self._spec[pos]
+        if pos not in self._ready:
+            # The GPU path only asks for leaves it could not place, so earlier ones may be skipped
+            while self._pending[-1] < pos:
+                self._pending.pop()
+            batch = [self._pending.pop() for _ in range(min(self.BATCH, len(self._pending)))]
+            self._ready = self._compute(batch, self._bufs)
+        return self._ready[pos]
+
+    @staticmethod
+    def _dot(buf: np.ndarray, vecs: list[np.ndarray], matrix: np.ndarray) -> np.ndarray:
+        return np.matmul(np.stack(vecs), matrix.T, out=buf[: len(vecs)])
+
+    def _compute(self, batch: list[int], bufs: list[np.ndarray]) -> dict[int, LeafMatch]:
+        vecs = [
+            cv2.resize(self._patches[i], (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten().astype(np.float32)
+            for i in batch
+        ]
+        means = [float(v.mean()) for v in vecs]
+        centered = [v - m for v, m in zip(vecs, means)]
+        dots = self._dot(bufs[0], centered, self.shapes)
+        matches: list[LeafMatch] = []
+        grads: list[np.ndarray] = []
+        grad_owner: list[LeafMatch] = []
+        for row, (i, vec) in enumerate(zip(batch, vecs)):
+            m = LeafMatch(
+                means[row], float(vec.std()), float(np.dot(vec, vec)), float(np.linalg.norm(centered[row])), dots[row], None
+            )
+            matches.append(m)
+            if m.std <= 0.12 or self.edges is None:
+                continue
+            p64 = cv2.resize(self._patches[i], (64, 48), interpolation=cv2.INTER_AREA)
+            gx = cv2.Sobel(p64, cv2.CV_32F, 1, 0, ksize=3)
+            gy = cv2.Sobel(p64, cv2.CV_32F, 0, 1, ksize=3)
+            if self.edges.shape[1] == SHAPE_W * SHAPE_H * 2:
+                gx16 = cv2.resize(gx, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten()
+                gy16 = cv2.resize(gy, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten()
+                t_edge = np.concatenate([gx16, gy16], axis=0)
+            else:
+                mag = np.sqrt(gx * gx + gy * gy)
+                t_edge = cv2.resize(mag, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten()
+            e_norm = float(np.linalg.norm(t_edge))
+            if e_norm > 1e-4:
+                grads.append(t_edge / e_norm)
+                grad_owner.append(m)
+        if grads and self.edges is not None:
+            for m, row_arr in zip(grad_owner, self._dot(bufs[1], grads, self.edges)):
+                m.edge_corr = row_arr
+        return dict(zip(batch, matches))
+
+
+def smallest_k(scores: np.ndarray, k: int) -> np.ndarray:
+    """Indices of the k smallest scores (unordered).
+
+    The k-th smallest of any subsample bounds the global k-th smallest from above, so
+    only entries at or below that bound need partitioning.
+    """
+    sample = scores[::64]
+    if sample.shape[0] > k:
+        cand = np.flatnonzero(scores <= np.partition(sample, k - 1)[k - 1])
+        return cand[np.argpartition(scores[cand], k - 1)[:k]]
+    return np.argpartition(scores, k - 1)[:k]
+
+
 def choose_tile_shape_first(
-    patch: np.ndarray,
-    shapes: np.ndarray,
-    shapes_norm: np.ndarray,
-    edges: np.ndarray | None,
+    match: LeafMatch,
+    shape_sums: np.ndarray,
+    shape_inv_norms: np.ndarray,
     means: np.ndarray,
     stds: np.ndarray,
     sats: np.ndarray,
@@ -523,9 +661,8 @@ def choose_tile_shape_first(
     min_tile_sat: float = 0.0,
 ) -> int:
     """Fast vectorized matching over a luma-sorted slice (shapes/means pre-sorted)."""
-    target_vec = cv2.resize(patch, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten().astype(np.float32)
-    target_mean = float(target_vec.mean())
-    target_std = float(target_vec.std())
+    target_mean = match.mean
+    target_std = match.std
 
     n_total = means.shape[0]
     # Narrow search to luma neighborhood (min 6,500 candidates) for 3-6x speedup
@@ -539,8 +676,6 @@ def choose_tile_shape_first(
         hi = min(n_total, lo + min_win)
         lo = max(0, hi - min_win)
 
-    s_shapes = shapes[lo:hi]
-    s_shapes_n = shapes_norm[lo:hi]
     s_means = means[lo:hi]
     s_stds = stds[lo:hi]
     s_sats = sats[lo:hi]
@@ -550,9 +685,9 @@ def choose_tile_shape_first(
     s_ab = tile_ab[lo:hi]
     s_has_bgr = tile_has_bgr[lo:hi]
 
-    t_sq = float(np.dot(target_vec, target_vec))
     inv_dim = 1.0 / float(SHAPE_W * SHAPE_H)
-    mse = (s_sq + t_sq - 2.0 * (s_shapes @ target_vec)) * inv_dim
+    s_dot = match.centered_dot[lo:hi]
+    mse = (s_sq + match.sq - 2.0 * (s_dot + target_mean * shape_sums[lo:hi])) * inv_dim
     mean_w = 0.55
     if target_mean < 0.22 or target_mean > 0.78:
         mean_w = 1.45
@@ -563,28 +698,10 @@ def choose_tile_shape_first(
         scores += sat_weight * s_sats
 
     if target_std > 0.12 and corr_weight > 0.0:
-        t_centered = target_vec - target_mean
-        t_norm = float(np.linalg.norm(t_centered))
-        if t_norm > 1e-4:
-            t_unit = t_centered / t_norm
-            corr = s_shapes_n @ t_unit
-            scores -= corr_weight * corr
-            scores += 0.22 * np.maximum(0.0, 0.22 - s_stds)
-        if edges is not None and edge_weight > 0.0:
-            p64 = cv2.resize(patch, (64, 48), interpolation=cv2.INTER_AREA)
-            gx = cv2.Sobel(p64, cv2.CV_32F, 1, 0, ksize=3)
-            gy = cv2.Sobel(p64, cv2.CV_32F, 0, 1, ksize=3)
-            if edges.shape[1] == SHAPE_W * SHAPE_H * 2:
-                gx16 = cv2.resize(gx, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten()
-                gy16 = cv2.resize(gy, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten()
-                t_edge = np.concatenate([gx16, gy16], axis=0)
-            else:
-                mag = np.sqrt(gx * gx + gy * gy)
-                t_edge = cv2.resize(mag, (SHAPE_W, SHAPE_H), interpolation=cv2.INTER_AREA).flatten()
-            e_norm = float(np.linalg.norm(t_edge))
-            if e_norm > 1e-4:
-                edge_corr = edges[lo:hi] @ (t_edge / e_norm)
-                scores -= edge_weight * edge_corr
+        scores -= (corr_weight / match.centered_norm) * (s_dot * shape_inv_norms[lo:hi])
+        scores += 0.22 * np.maximum(0.0, 0.22 - s_stds)
+        if match.edge_corr is not None and edge_weight > 0.0:
+            scores -= edge_weight * match.edge_corr[lo:hi]
     else:
         std_pen = 0.55
         if is_solid_dark:
@@ -594,12 +711,12 @@ def choose_tile_shape_first(
         scores += std_pen * s_stds
 
     if color_cont_weight > 0.0 and prev_mean_bgr is not None:
-        color_dist = np.abs(s_bgr - prev_mean_bgr).mean(axis=1)
+        color_dist = sum(np.abs(s_bgr[:, c] - prev_mean_bgr[c]) for c in range(3)) / 3.0
         scores += color_cont_weight * np.where(s_has_bgr, color_dist, 0.15)
 
     if region_harmony > 0.0 and region_anchor_bgr is not None:
         anchor_ab = _bgr_to_ab(region_anchor_bgr)
-        ab_dist = np.linalg.norm(s_ab - anchor_ab, axis=1)
+        ab_dist = np.hypot(s_ab[:, 0] - anchor_ab[0], s_ab[:, 1] - anchor_ab[1])
         scores += (region_harmony * 2.5) * np.where(s_has_bgr, ab_dist, 0.25)
 
     scores += art_penalty[s_pids]
@@ -658,7 +775,7 @@ def choose_tile_shape_first(
     k = min(effective_k, avail_count)
     if k == scores.shape[0]:
         return lo + int(rng.integers(0, k))
-    top_idx = np.argpartition(scores, k - 1)[:k]
+    top_idx = smallest_k(scores, k)
     return lo + int(top_idx[int(rng.integers(0, k))])
 
 
@@ -821,6 +938,52 @@ def _format_work_entry(rank: int, item: dict[str, Any]) -> str:
     return f"{rank}. {title}"
 
 
+_TEXT_PAD = 4  # keeps glyph parts that overhang the text origin
+_text_masks = ByteLRU(32 << 20)
+
+
+def _text_mask(text: str, size: int) -> np.ndarray | None:
+    """Cached glyph mask, or None when the text advance is not a whole pixel."""
+    key = (text, size)
+    mask = _text_masks.get(key)
+    if mask is None:
+        font = load_font(size)
+        advance = font.getlength(text)
+        if advance != int(advance):
+            return None
+        img = Image.new("L", (int(advance) + 2 * _TEXT_PAD, 2 * size + 2 * _TEXT_PAD), 0)
+        ImageDraw.Draw(img).text((_TEXT_PAD, _TEXT_PAD), text, font=font, fill=255)
+        mask = np.array(img)
+        _text_masks.put(key, mask)
+    else:
+        _text_masks.move_to_end(key)
+    return mask
+
+
+def draw_entries_line(draw: ImageDraw.ImageDraw, x: int, y: int, line: str, size: int, fill: tuple[int, int, int]) -> None:
+    """draw.text for a sidebar line, assembled from cached "12. " / "Title(Year)" masks."""
+    pieces: list[str] = []
+    for i, entry in enumerate(line.split("  ")):
+        if i:
+            pieces.append("  ")
+        rank, dot, title = entry.partition(". ")
+        if dot and rank.isdigit():
+            pieces += [rank + dot, title]
+        else:
+            pieces.append(entry)
+    masks = [_text_mask(p, size) for p in pieces if p]
+    if not masks or any(m is None for m in masks):
+        draw.text((x, y), line, font=load_font(size), fill=fill)
+        return
+    buf = np.zeros((masks[0].shape[0], sum(m.shape[1] - 2 * _TEXT_PAD for m in masks) + 2 * _TEXT_PAD), dtype=np.uint8)
+    pos = 0
+    for m in masks:
+        region = buf[:, pos : pos + m.shape[1]]
+        np.maximum(region, m, out=region)
+        pos += m.shape[1] - 2 * _TEXT_PAD
+    draw.bitmap((x - _TEXT_PAD, y - _TEXT_PAD), Image.fromarray(buf), fill=fill)
+
+
 def render_sidebar(
     frame_items: list[dict[str, Any]],
     tile_count: int,
@@ -899,7 +1062,6 @@ def render_sidebar(
         if len(lines) <= max_lines:
             break
 
-    f_list = load_font(chosen_size)
     line_h = max(chosen_size + 2, int(chosen_size * 1.18))
     max_lines = max(1, box_h // line_h)
     y = top_h + 6
@@ -907,7 +1069,7 @@ def render_sidebar(
         fill = cream
         if i == 0:
             fill = gold
-        draw.text((pad_x, y), line, font=f_list, fill=fill)
+        draw_entries_line(draw, pad_x, y, line, chosen_size, fill)
         y += line_h
 
     # Thin bottom status strip: cumulative cell count on left, cumulative artwork count on right
@@ -1127,6 +1289,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Stricter per-frame inside (dark/black) silhouette color-family lock strength",
     )
     parser.add_argument("--fade-frames", type=int, default=4, help="Crossfade frames when swapping a tile")
+    parser.add_argument(
+        "--matcher", choices=["auto", "gpu", "cpu"], default="auto", help="Tile scoring backend (auto: Metal via MLX if installed)"
+    )
     parser.add_argument("--shape-weight", type=float, default=2.2, help="Weight on 16x12 pixel MSE")
     parser.add_argument("--corr-weight", type=float, default=0.32, help="Bonus weight on silhouette correlation")
     parser.add_argument("--edge-weight", type=float, default=0.25, help="Bonus weight on Sobel line alignment")
@@ -1237,7 +1402,8 @@ class RenderContext:
 
     items: list[dict[str, Any]]
     shapes: np.ndarray
-    shapes_norm: np.ndarray
+    shape_sums: np.ndarray
+    shape_inv_norms: np.ndarray
     edges: np.ndarray | None
     means: np.ndarray
     stds: np.ndarray
@@ -1253,6 +1419,7 @@ class RenderContext:
     io_pool: ThreadPoolExecutor
     excluded_artworks: int = 0
     excluded_patches: int = 0
+    gpu: Any = None
 
     def close(self) -> None:
         self.io_pool.shutdown(wait=True)
@@ -1280,13 +1447,14 @@ def _load_exclude_keys(exclude_json: str | Path | None) -> set[str]:
 def load_render_context(io_threads: int = 6, exclude_json: str | Path | None = None) -> RenderContext:
     """Load catalog arrays, TileCache, and prefetch pool once per process."""
     cv2.setNumThreads(1)
-    if not CATALOG_PATH.exists() or not SHAPES_PATH.exists() or not SHAPES_NORM_PATH.exists():
+    if not CATALOG_PATH.exists() or not SHAPES_PATH.exists():
         raise FileNotFoundError("Shape catalog missing. Run `make catalog` first.")
 
     catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     items: list[dict[str, Any]] = catalog["items"]
+    for i, it in enumerate(items):
+        it["catalog_idx"] = i
     shapes = np.load(SHAPES_PATH)
-    shapes_norm = np.load(SHAPES_NORM_PATH)
     edges: np.ndarray | None = None
     if GRAD_PATH.exists():
         loaded_grads = np.load(GRAD_PATH)
@@ -1319,7 +1487,6 @@ def load_render_context(io_threads: int = 6, exclude_json: str | Path | None = N
             keep_arr = np.array(keep_indices, dtype=np.int64)
             items = [items[i] for i in keep_indices]
             shapes = np.ascontiguousarray(shapes[keep_arr])
-            shapes_norm = np.ascontiguousarray(shapes_norm[keep_arr])
             if edges is not None:
                 edges = np.ascontiguousarray(edges[keep_arr])
 
@@ -1328,13 +1495,15 @@ def load_render_context(io_threads: int = 6, exclude_json: str | Path | None = N
     luma_order = np.argsort(raw_means, kind="mergesort")
     items = [items[int(i)] for i in luma_order]
     shapes = np.ascontiguousarray(shapes[luma_order])
-    shapes_norm = np.ascontiguousarray(shapes_norm[luma_order])
     if edges is not None:
         edges = np.ascontiguousarray(edges[luma_order])
     means = np.ascontiguousarray(raw_means[luma_order])
     stds = np.array([it["std_norm"] for it in items], dtype=np.float32)
     sats = np.array([it.get("sat_norm", 0.0) for it in items], dtype=np.float32)
     patch_sq = (shapes * shapes).sum(axis=1).astype(np.float32)
+    shape_sums = shapes.sum(axis=1).astype(np.float32)
+    shape_norms = np.linalg.norm(shapes - shapes.mean(axis=1, keepdims=True), axis=1)
+    shape_inv_norms = np.where(shape_norms > 1e-4, 1.0 / np.maximum(shape_norms, 1e-4), 0.0).astype(np.float32)
 
     parent_key_to_id: dict[str, int] = {}
     parent_ids = np.empty(len(items), dtype=np.int32)
@@ -1351,7 +1520,8 @@ def load_render_context(io_threads: int = 6, exclude_json: str | Path | None = N
         for entry in adata.get("artists", []):
             artists_by_slug[entry["slug"]] = entry
 
-    tile_mean_bgr = np.zeros((len(items), 3), dtype=np.float32)
+    # Fortran order: matching scans these per column
+    tile_mean_bgr = np.zeros((len(items), 3), dtype=np.float32, order="F")
     tile_has_bgr = np.zeros(len(items), dtype=bool)
     for i, it in enumerate(items):
         mbgr = it.get("mean_bgr")
@@ -1361,14 +1531,15 @@ def load_render_context(io_threads: int = 6, exclude_json: str | Path | None = N
 
     bgr_u8 = np.clip(tile_mean_bgr * 255.0, 0.0, 255.0).astype(np.uint8).reshape(1, len(items), 3)
     lab_all = cv2.cvtColor(bgr_u8, cv2.COLOR_BGR2LAB)
-    tile_ab = np.ascontiguousarray((lab_all[0, :, 1:3].astype(np.float32) - 128.0) / 128.0)
+    tile_ab = np.asfortranarray((lab_all[0, :, 1:3].astype(np.float32) - 128.0) / 128.0)
 
     cache = TileCache(items)
     io_pool = ThreadPoolExecutor(max_workers=max(1, int(io_threads)))
     return RenderContext(
         items=items,
         shapes=shapes,
-        shapes_norm=shapes_norm,
+        shape_sums=shape_sums,
+        shape_inv_norms=shape_inv_norms,
         edges=edges,
         means=means,
         stds=stds,
@@ -1387,6 +1558,133 @@ def load_render_context(io_threads: int = 6, exclude_json: str | Path | None = N
     )
 
 
+def atlas_dir() -> Path:
+    """Atlas folder for the current catalog and thumbnails; rebuilding either gives a new name."""
+    stamps = [p.stat() for p in (CATALOG_PATH, THUMB_INDEX_PATH) if p.exists()]
+    return TILES_DIR / "-".join(f"{st.st_mtime_ns:x}_{st.st_size:x}" for st in stamps)
+
+
+def _fill_atlas(tmp_dir: Path, sizes: list[tuple[int, int]], lo: int, hi: int) -> None:
+    cv2.setNumThreads(1)
+    items = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["items"]
+    cache = TileCache(items)
+    outs = [(w, h, np.load(tmp_dir / f"{w}x{h}.npy", mmap_mode="r+")) for w, h in sizes]
+    for i in range(lo, hi):  # crops of one artwork are adjacent, so each image is decoded once
+        for w, h, out in outs:
+            out[i] = cache.get(i, w, h)
+
+
+def build_tile_atlas(grid_size: int, workers: int) -> None:
+    """Pre-render every patch at the tiniest tile sizes, which otherwise cost a JPEG decode each."""
+    out_dir = atlas_dir()
+    sizes: set[tuple[int, int]] = set()
+    for span in (1, 2):
+        ws, hs = (
+            {int(round((g + span) * d / grid_size)) - int(round(g * d / grid_size)) for g in range(0, grid_size - span + 1, span)}
+            for d in (CANVAS_W, CANVAS_H)
+        )
+        sizes |= {(w, h) for w in ws for h in hs if 0 < w * h <= ATLAS_MAX_PX}
+    todo = sorted(wh for wh in sizes if not (out_dir / f"{wh[0]}x{wh[1]}.npy").exists())
+    if not todo:
+        return
+    t0 = time.time()
+    n = len(json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["items"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp_dir = out_dir / "_building"
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    tmp_dir.mkdir()
+    for w, h in todo:
+        np.lib.format.open_memmap(tmp_dir / f"{w}x{h}.npy", mode="w+", dtype=np.uint8, shape=(n, h, w, 3)).flush()
+    # Multiples of 8 keep the crops of one artwork in one process
+    cuts = [n * k // workers // 8 * 8 for k in range(workers)] + [n]
+    mp_ctx = multiprocessing.get_context("spawn")
+    procs = [mp_ctx.Process(target=_fill_atlas, args=(tmp_dir, todo, lo, hi)) for lo, hi in zip(cuts, cuts[1:])]
+    for proc in procs:
+        proc.start()
+    for proc in procs:
+        proc.join()
+    if any(proc.exitcode != 0 for proc in procs):
+        raise RuntimeError("Tile atlas build failed")
+    for w, h in todo:
+        (tmp_dir / f"{w}x{h}.npy").replace(out_dir / f"{w}x{h}.npy")
+    tmp_dir.rmdir()
+    for old in TILES_DIR.iterdir():
+        if old != out_dir and old.is_dir():
+            shutil.rmtree(old)
+    print(f"[tiles] built {len(todo)} tile sizes for {n} patches in {time.time() - t0:.1f}s -> {out_dir}", flush=True)
+
+
+SHARED_ARRAYS = ("shapes", "edges")
+RENDER_ITEM_FIELDS = ("rel_path", "crop_box", "mean_luma", "mean_norm", "title", "date_display", "catalog_idx")
+
+
+def save_shared_context(out_dir: Path) -> None:
+    """Write a filtered/sorted context that workers can memory-map (one physical copy)."""
+    ctx = load_render_context(io_threads=1)
+    fields = {k: v for k, v in vars(ctx).items() if k not in ("cache", "io_pool")}
+    for name in SHARED_ARRAYS:
+        arr = fields.pop(name)
+        if arr is not None:
+            np.save(out_dir / f"{name}.npy", arr)
+    # Crops of one artwork repeat the same strings; intern so pickle stores each once
+    interned: dict[Any, Any] = {}
+    fields["items"] = [
+        {k: interned.setdefault(it[k], it[k]) if isinstance(it[k], str) else it[k] for k in RENDER_ITEM_FIELDS if k in it}
+        for it in ctx.items
+    ]
+    with (out_dir / "context.pkl").open("wb") as fh:
+        pickle.dump(fields, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    ctx.close()
+
+
+def load_shared_context(src_dir: Path, io_threads: int) -> RenderContext:
+    cv2.setNumThreads(1)
+    with (src_dir / "context.pkl").open("rb") as fh:
+        fields = pickle.load(fh)
+    for name in SHARED_ARRAYS:
+        path = src_dir / f"{name}.npy"
+        fields[name] = np.load(path, mmap_mode="r") if path.exists() else None
+    cache = TileCache(fields["items"])
+    cache.open_atlas()
+    return RenderContext(
+        **fields,
+        cache=cache,
+        io_pool=ThreadPoolExecutor(max_workers=max(1, int(io_threads))),
+    )
+
+
+class LeafWeights(NamedTuple):
+    is_boundary: bool
+    region_anchor: np.ndarray | None
+    harmony: float
+    sat: float
+    corr: float
+    edge: float
+    prev_idx: int | None
+    prev_bgr: np.ndarray | None
+
+
+def make_gpu_matcher(ctx: RenderContext, args: argparse.Namespace, min_luma: float, min_sat: float) -> Any:
+    """GpuMatcher, or None to use the CPU path (no MLX, or a catalog the GPU path does not cover)."""
+    if args.matcher == "cpu":
+        return None
+    try:
+        from gpu_matcher import GpuMatcher
+    except ImportError:
+        if args.matcher == "gpu":
+            raise
+        return None
+    if ctx.edges is None or ctx.edges.shape[1] != SHAPE_W * SHAPE_H * 2 or not ctx.tile_has_bgr.all():
+        if args.matcher == "gpu":
+            raise RuntimeError("GPU matcher needs catalog_grad.npy and mean_bgr for every patch. Re-run `make catalog`.")
+        return None
+    key = (min_luma, min_sat)
+    if ctx.gpu is None or ctx.gpu[0] != key:
+        ctx.gpu = (key, GpuMatcher(ctx, args, min_luma, min_sat))
+    ctx.gpu[1].args = args
+    return ctx.gpu[1]
+
+
 def render_segment(
     ctx: RenderContext,
     args: argparse.Namespace,
@@ -1397,9 +1695,7 @@ def render_segment(
 ) -> dict[str, Any]:
     """Render a video segment using an already-loaded RenderContext."""
     items = ctx.items
-    shapes = ctx.shapes
-    shapes_norm = ctx.shapes_norm
-    edges = ctx.edges
+    matcher = LeafMatcher(ctx.shapes, ctx.edges)
     means = ctx.means
     stds = ctx.stds
     sats = ctx.sats
@@ -1413,6 +1709,7 @@ def render_segment(
     io_pool = ctx.io_pool
 
     rng = np.random.default_rng(42)
+    cache.reset_tiles()
 
     cap = cv2.VideoCapture(args.video)
     if not cap.isOpened():
@@ -1489,6 +1786,7 @@ def render_segment(
     border_color = BORDER_COLORS_BGR[args.border_style]
     min_tile_luma_norm = max(0.0, float(args.min_tile_luma)) / 255.0
     min_tile_sat = max(0.0, float(args.min_tile_sat))
+    gpu = make_gpu_matcher(ctx, args, min_tile_luma_norm, min_tile_sat)
 
     size_totals: Counter[int] = Counter()
     mae_sum = 0.0
@@ -1588,7 +1886,68 @@ def render_segment(
         # Pass 1: select tiles for all leaves and gather prefetch keys
         draw_jobs: list[tuple[int, int, int, int, int, int, int, int, int, int, int, int | None, int, np.ndarray, float, float, float]] = []
         prefetch_keys: list[tuple[int, int, int]] = []
-        for gx, gy, gw, gh, x0, y0, x1, y1, patch, patch_mean, patch_std in leaf_entries:
+        def leaf_weights(pos: int) -> LeafWeights:
+            """Scoring weights for a leaf given the anchors picked so far in this frame."""
+            entry = leaf_entries[pos]
+            size_key = max(entry[2], entry[3])
+            patch_mean = entry[9]
+            is_boundary = entry[10] > 0.12
+            prev = block_state.get(entry[:4])
+            prev_idx = prev[0] if prev is not None else None
+            prev_bgr = cache.get_mean_bgr(prev_idx) if prev_idx is not None else None
+            dyn_anchor: np.ndarray | None = None
+            scene_anchor: np.ndarray | None = None
+            harmony_w = args.region_harmony
+            if patch_mean < 0.45:
+                dyn_anchor = inside_anchor_bgr
+                scene_anchor = scene_dark_bgr
+                harmony_w = args.dark_harmony
+            elif patch_mean >= 0.55:
+                dyn_anchor = outside_anchor_bgr
+                scene_anchor = scene_light_bgr
+
+            region_anchor: np.ndarray | None = dyn_anchor
+            if args.palette_weight > 0.0 and scene_anchor is not None:
+                pw = args.palette_weight
+                if not is_boundary and size_key >= 4:
+                    pw = min(1.0, pw * 1.25)
+                if dyn_anchor is not None:
+                    region_anchor = (1.0 - pw) * dyn_anchor + pw * scene_anchor
+                else:
+                    region_anchor = scene_anchor
+                    harmony_w = harmony_w * pw
+
+            # Role separation: boundary blocks prioritize silhouette/gradient matching;
+            # large/interior blocks allow richer Renaissance color guided by the scene palette.
+            eff_sat_weight = args.sat_weight
+            eff_corr_weight = args.corr_weight
+            eff_edge_weight = args.edge_weight
+            if is_boundary:
+                harmony_w *= 0.35
+                eff_sat_weight = 0.0
+                eff_edge_weight = args.edge_weight * 1.8
+                eff_corr_weight = args.corr_weight * 1.5
+            elif size_key >= 4:
+                eff_sat_weight = args.sat_weight * 0.50
+            return LeafWeights(
+                is_boundary, region_anchor, harmony_w, eff_sat_weight, eff_corr_weight, eff_edge_weight, prev_idx, prev_bgr
+            )
+
+        likely: list[int] = []
+        for pos, entry in enumerate(leaf_entries):
+            prev = block_state.get(entry[:4])
+            # Loosest hold rule below; a wrong guess only costs a smaller batch
+            if prev is None or rendered - prev[1] >= args.min_hold or abs(entry[9] - prev[2]) >= args.change_thresh:
+                likely.append(pos)
+            elif entry[10] > 0.12 and (rendered - prev[1] >= 10 or abs(entry[9] - prev[2]) >= 0.12):
+                likely.append(pos)
+        patches = [e[8] for e in leaf_entries]
+        matcher.start_frame(patches, likely)
+        if gpu is not None:
+            prev_states = [block_state.get(e[:4]) for e in leaf_entries]
+            prev_pids = [int(parent_ids[p[0]]) if p is not None else 0 for p in prev_states]
+            gpu.start_frame(patches, [e[9] for e in leaf_entries], likely, prev_pids, leaf_weights, art_penalty, art_used_mask)
+        for leaf_pos, (gx, gy, gw, gh, x0, y0, x1, y1, patch, patch_mean, patch_std) in enumerate(leaf_entries):
             size_key = max(gw, gh)
             size_counts[size_key] += 1
             size_totals[size_key] += 1
@@ -1634,74 +1993,44 @@ def render_segment(
                     keep_prev = True
 
             if not keep_prev:
-                dyn_anchor: np.ndarray | None = None
-                scene_anchor: np.ndarray | None = None
-                harmony_w = args.region_harmony
-                if patch_mean < 0.45:
-                    dyn_anchor = inside_anchor_bgr
-                    scene_anchor = scene_dark_bgr
-                    harmony_w = args.dark_harmony
-                elif patch_mean >= 0.55:
-                    dyn_anchor = outside_anchor_bgr
-                    scene_anchor = scene_light_bgr
-
-                region_anchor: np.ndarray | None = dyn_anchor
-                if args.palette_weight > 0.0 and scene_anchor is not None:
-                    pw = args.palette_weight
-                    if not is_boundary and size_key >= 4:
-                        pw = min(1.0, pw * 1.25)
-                    if dyn_anchor is not None:
-                        region_anchor = (1.0 - pw) * dyn_anchor + pw * scene_anchor
-                    else:
-                        region_anchor = scene_anchor
-                        harmony_w = harmony_w * pw
-
-                # Role separation: boundary blocks prioritize silhouette/gradient matching;
-                # large/interior blocks allow richer Renaissance color guided by the scene palette.
-                eff_sat_weight = args.sat_weight
-                eff_corr_weight = args.corr_weight
-                eff_edge_weight = args.edge_weight
-                eff_art_penalty = art_penalty
-                if is_boundary:
-                    harmony_w *= 0.35
-                    eff_sat_weight = 0.0
-                    eff_edge_weight = args.edge_weight * 1.8
-                    eff_corr_weight = args.corr_weight * 1.5
-                    eff_art_penalty = art_penalty_boundary
-                elif size_key >= 4:
-                    eff_sat_weight = args.sat_weight * 0.50
-
-                chosen_idx = choose_tile_shape_first(
-                    patch,
-                    shapes,
-                    shapes_norm,
-                    edges,
-                    means,
-                    stds,
-                    sats,
-                    parent_ids,
-                    patch_sq,
-                    eff_art_penalty,
-                    art_used_mask,
-                    prev_idx_val,
-                    prev_bgr_val,
-                    tile_mean_bgr,
-                    tile_ab,
-                    tile_has_bgr,
-                    rng,
-                    args.shape_weight,
-                    eff_corr_weight,
-                    eff_edge_weight,
-                    eff_sat_weight,
-                    args.sticky_bonus,
-                    args.color_cont_weight,
-                    region_anchor,
-                    harmony_w,
-                    args.top_k,
-                    args.flat_top_k,
-                    min_tile_luma_norm=min_tile_luma_norm,
-                    min_tile_sat=min_tile_sat,
-                )
+                lw = leaf_weights(leaf_pos)
+                picked: int | None = None
+                if gpu is not None:
+                    anchors = (inside_anchor_bgr is not None, outside_anchor_bgr is not None)
+                    picked = gpu.choose(leaf_pos, prev_idx_val, anchors, rng)
+                if picked is not None:
+                    chosen_idx = picked
+                else:
+                    chosen_idx = choose_tile_shape_first(
+                        matcher.get(leaf_pos),
+                        ctx.shape_sums,
+                        ctx.shape_inv_norms,
+                        means,
+                        stds,
+                        sats,
+                        parent_ids,
+                        patch_sq,
+                        art_penalty_boundary if is_boundary else art_penalty,
+                        art_used_mask,
+                        prev_idx_val,
+                        prev_bgr_val,
+                        tile_mean_bgr,
+                        tile_ab,
+                        tile_has_bgr,
+                        rng,
+                        args.shape_weight,
+                        lw.corr,
+                        lw.edge,
+                        lw.sat,
+                        args.sticky_bonus,
+                        args.color_cont_weight,
+                        lw.region_anchor,
+                        lw.harmony,
+                        args.top_k,
+                        args.flat_top_k,
+                        min_tile_luma_norm=min_tile_luma_norm,
+                        min_tile_sat=min_tile_sat,
+                    )
                 if prev_idx_val is not None and prev_idx_val == chosen_idx:
                     since_out = since_frame
                 else:
