@@ -722,11 +722,14 @@ def main() -> None:
     chunks: list[tuple[int, float, float, Path, Path, Path, int]] = []
     expected_by_idx: dict[int, int] = {}
     total_expected_frames = 0
+    first_frame = int(round(args.start_sec * src_fps))
+    total_frames = int(round(total_dur * src_fps))
     for idx in range(num_chunks):
-        c_start = args.start_sec + idx * chunk_dur
-        c_dur = chunk_dur
-        if idx == num_chunks - 1:
-            c_dur = (args.start_sec + total_dur) - c_start
+        # Cut on whole frames: rounding start and length separately repeats a frame at some cuts
+        f_start = first_frame + idx * total_frames // num_chunks
+        f_end = first_frame + (idx + 1) * total_frames // num_chunks
+        c_start = f_start / src_fps
+        c_dur = (f_end - f_start) / src_fps
         expected_frames = max(1, int(round(c_dur * src_fps)))
         total_expected_frames += expected_frames
         expected_by_idx[idx] = expected_frames
