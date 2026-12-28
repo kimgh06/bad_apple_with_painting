@@ -18,7 +18,7 @@ The full video (3:39) uses **13,808 artworks**, including prints, drawings, pain
 
 ### Full list
 
-The list is split by the first letter of the artist's name. Each entry gives the title, date, and collection, and the title links to the museum's page for the work. Most works by unidentified artists are under A (anonymous) and U (Unknown).
+The list is split by the first letter of the artist's name. Each entry gives the title, date, and collection, and the title links to the museum's page for the work. *First* is the time in the video when the work first appears, and *largest* is when it is shown at its largest, with its size in the 1920×1080 frame. Many works only ever appear as small tiles. Most works by unidentified artists are under A (anonymous) and U (Unknown).
 
 | First letter | Artworks |
 | --- | ---: |
